@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { USER_ROLES } from "@/lib/constants";
@@ -5,9 +6,9 @@ import type { Profile } from "@/types/database";
 
 /**
  * Retrieves the currently authenticated staff profile from the database.
- * Never trusts client-side role claims or login tabs.
+ * Wrapped in React.cache() so layout and page share a single request-scoped lookup.
  */
-export async function getCurrentStaff(): Promise<Profile | null> {
+export const getCurrentStaff = cache(async (): Promise<Profile | null> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -29,7 +30,7 @@ export async function getCurrentStaff(): Promise<Profile | null> {
   }
 
   return profile as Profile;
-}
+});
 
 /**
  * Ensures an active Owner or Trainer is logged in, otherwise redirects to /login.
