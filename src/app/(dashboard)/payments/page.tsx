@@ -1,16 +1,18 @@
 import { requireStaff } from "@/lib/auth/get-current-user";
+import { USER_ROLES } from "@/lib/constants";
+import { getPaymentsPageData } from "@/lib/payments/queries";
+import { PaymentsClient } from "@/components/payments/payments-client";
 
 export default async function PaymentsPage() {
-  await requireStaff();
+  const staff = await requireStaff();
+  const data = await getPaymentsPageData(staff);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-        Payments &amp; Bills
-      </h1>
-      <p className="text-sm text-neutral-500">
-        Cash/UPI collections, installments, and receipts (coming in Phases 7–8).
-      </p>
-    </div>
+    <PaymentsClient
+      pendingBalances={data.pendingBalances}
+      payments={data.payments}
+      upiSettings={data.upiSettings}
+      isOwner={staff.role === USER_ROLES.OWNER}
+    />
   );
 }

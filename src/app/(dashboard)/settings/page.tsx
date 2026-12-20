@@ -1,16 +1,29 @@
 import { requireOwner } from "@/lib/auth/get-current-user";
+import { createClient } from "@/lib/supabase/server";
+import {
+  SettingsClient,
+  type GymSettingsRow,
+} from "@/components/settings/settings-client";
+import type { Profile } from "@/types/database";
 
 export default async function SettingsPage() {
-  await requireOwner();
+  const owner = await requireOwner();
+  const supabase = await createClient();
+
+  const [{ data: settings }, { data: trainers }] = await Promise.all([
+    supabase.from("gym_settings").select("*").eq("id", 1).single(),
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("role", "trainer")
+      .order("created_at", { ascending: false }),
+  ]);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-        Gym Settings &amp; Trainer Management
-      </h1>
-      <p className="text-sm text-neutral-500">
-        Owner-only configuration module (coming in Phase 10).
-      </p>
-    </div>
+    <SettingsClient
+      settings={settings as GymSettingsRow}
+      trainers={(trainers ?? []) as Profile[]}
+      owner={owner}
+    />
   );
 }

@@ -1,0 +1,94 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { requireOwner, requireStaff } from "@/lib/auth/get-current-user";
+import {
+  adjustmentSchema,
+  collectPaymentSchema,
+  type AdjustmentValues,
+  type CollectPaymentValues,
+} from "@/lib/payments/schemas";
+
+export interface CollectPaymentResult {
+  error?: string;
+  billId?: string;
+  billNumber?: string;
+  duplicate?: boolean;
+}
+
+export async function collectPaymentAction(
+  values: CollectPaymentValues
+): Promise<CollectPaymentResult> {
+  await requireStaff();
+  const parsed = collectPaymentSchema.safeParse(values);
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid payment details",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("record_payment", {
+    p_membership_id: parsed.data.membership_id,
+    p_amount: parsed.data.amount,
+    p_payment_method: parsed.data.payment_method,
+    p_payment_date: parsed.data.payment_date,
+    p_transaction_ref: parsed.data.transaction_ref || null,
+    p_idempotency_key: parsed.data.idempotency_key,
+  });
+
+  if (error) {
+    return { error: error.message || "Failed to record payment." };
+  }
+
+  const result = data as {
+    payment_id: string;
+    bill_id: string;
+    bill_number: string;
+    duplicate: boolean;
+  };
+
+  revalidatePath("/payments");
+  revalidatePath("/memberships");
+  revalidatePath("/members");
+  revalidatePath("/dashboard");
+  revalidatePath("/reports");
+
+  return {
+    billId: result.bill_id,
+    billNumber: result.bill_number,
+    duplicate: result.duplicate,
+  };
+}
+
+export async function recordAdjustmentAction(values: AdjustmentValues) {
+  await requireOwner();
+  const parsed = adjustmentSchema.safeParse(values);
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid adjustment details",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("record_payment_adjustment", {
+    p_payment_id: parsed.data.payment_id,
+    p_amount: parsed.data.amount,
+    p_adjustment_type: parsed.data.adjustment_type,
+    p_reason: parsed.data.reason,
+  });
+
+  if (error) {
+    return { error: error.message || "Failed to record adjustment." };
+  }
+
+  revalidatePath("/payments");
+  revalidatePath("/memberships");
+  revalidatePath("/dashboard");
+  revalidatePath("/reports");
+
+  return { success: true };
+}
