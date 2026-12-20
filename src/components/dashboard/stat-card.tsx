@@ -31,8 +31,8 @@ export function StatCard({
   const content = (
     <Card
       className={cn(
-        "border-[#E5E5E5] bg-white transition-all",
-        href && "hover:border-[#FF6B00]/50 hover:shadow-md"
+        "border-[#E5E5E5] bg-white shadow-xs transition-all",
+        href && "hover:-translate-y-0.5 hover:border-[#FF6B00]/50 hover:shadow-md"
       )}
     >
       <CardContent className="flex items-start justify-between p-5">
@@ -40,7 +40,7 @@ export function StatCard({
           <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
             {title}
           </p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-[#111111]">
+          <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-[#111111]">
             {value}
           </p>
           {subtitle ? (

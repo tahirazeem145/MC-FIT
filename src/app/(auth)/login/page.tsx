@@ -14,19 +14,8 @@ import {
   CreditCard,
   BarChart3,
 } from "lucide-react";
-import { Manrope, Inter } from "next/font/google";
 import { toast } from "sonner";
 import { loginAction } from "@/lib/auth/actions";
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
 
 export default function LoginPage() {
   const [role, setRole] = useState<"owner" | "trainer">("owner");
@@ -66,9 +55,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main
-      className={`${manrope.variable} ${inter.variable} min-h-screen bg-white font-[var(--font-inter)]`}
-    >
+    <main className="min-h-screen bg-white font-sans">
       <div className="grid min-h-screen lg:grid-cols-2">
         {/* LEFT PANEL */}
         <section className="relative hidden overflow-hidden bg-[#111111] lg:flex lg:flex-col lg:justify-between">
@@ -95,7 +82,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <h1 className="font-[var(--font-manrope)] text-2xl font-extrabold tracking-wide text-white">
+              <h1 className="text-2xl font-extrabold tracking-wide text-white">
                 MC FIT
               </h1>
 
@@ -116,7 +103,7 @@ export default function LoginPage() {
               GYM MANAGEMENT SYSTEM
             </div>
 
-            <h2 className="font-[var(--font-manrope)] text-5xl font-extrabold leading-tight text-white">
+            <h2 className="text-5xl font-extrabold leading-tight text-white">
               Stronger Today,
               <br />
               <span className="text-[#FF6B00]">Healthier Tomorrow.</span>
@@ -171,7 +158,7 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <h1 className="font-[var(--font-manrope)] text-xl font-extrabold text-[#111111]">
+                <h1 className="text-xl font-extrabold text-[#111111]">
                   MC FIT
                 </h1>
                 <p className="text-[10px] font-bold tracking-[4px] text-[#FF6B00]">
@@ -187,7 +174,7 @@ export default function LoginPage() {
                   <Lock size={23} className="text-[#FF6B00]" />
                 </div>
 
-                <h2 className="font-[var(--font-manrope)] text-3xl font-extrabold text-[#111111]">
+                <h2 className="text-3xl font-extrabold text-[#111111]">
                   Welcome Back!
                 </h2>
 
