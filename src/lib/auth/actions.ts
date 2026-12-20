@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { UserRole } from "@/lib/constants";
 
 const loginSchema = z.object({
-  identifier: z.string().trim().min(2, "Enter your email, name, or phone"),
+  identifier: z.string().trim().optional(),
   password: z.string().min(6, "Password must be at least 6 characters"),
   selectedTab: z.enum(["owner", "trainer"]),
 });
@@ -27,55 +27,82 @@ export async function loginAction(
   const { identifier, password, selectedTab } = parsed.data;
   const admin = createAdminClient();
 
-  const normalizedPhone = identifier.replace(/\D/g, "");
-  const cleanIdentifier = identifier.trim();
+  let targetEmail: string | null = null;
+  let targetRole: UserRole | null = null;
+  let isActive = false;
 
-  // Resolve email from profiles by email, username, phone, or full_name (for Trainers)
-  let query = admin
-    .from("profiles")
-    .select("id, email, role, is_active, full_name");
+  if (selectedTab === "owner") {
+    // Owner logs in with password only; resolve the active Owner account on the server.
+    const { data: ownerProfile, error: ownerErr } = await admin
+      .from("profiles")
+      .select("id, email, role, is_active")
+      .eq("role", "owner")
+      .eq("is_active", true)
+      .limit(1)
+      .single();
 
-  if (cleanIdentifier.includes("@")) {
-    query = query.ilike("email", cleanIdentifier);
-  } else if (normalizedPhone.length === 10) {
-    query = query.or(
-      `phone.eq.${normalizedPhone},username.ilike.${cleanIdentifier},full_name.ilike.${cleanIdentifier}`
-    );
+    if (ownerErr || !ownerProfile) {
+      return { error: "Owner account is not configured." };
+    }
+
+    targetEmail = ownerProfile.email;
+    targetRole = ownerProfile.role as UserRole;
+    isActive = ownerProfile.is_active;
   } else {
-    query = query.or(
-      `username.ilike.${cleanIdentifier},full_name.ilike.${cleanIdentifier}`
-    );
+    const cleanIdentifier = (identifier ?? "").trim();
+    if (cleanIdentifier.length < 2) {
+      return { error: "Please enter your Trainer Name." };
+    }
+
+    const normalizedPhone = cleanIdentifier.replace(/\D/g, "");
+    let query = admin
+      .from("profiles")
+      .select("id, email, role, is_active, full_name");
+
+    if (cleanIdentifier.includes("@")) {
+      query = query.ilike("email", cleanIdentifier);
+    } else if (normalizedPhone.length === 10) {
+      query = query.or(
+        `phone.eq.${normalizedPhone},username.ilike.${cleanIdentifier},full_name.ilike.${cleanIdentifier}`
+      );
+    } else {
+      query = query.or(
+        `username.ilike.${cleanIdentifier},full_name.ilike.${cleanIdentifier}`
+      );
+    }
+
+    const { data: matches, error: lookupError } = await query;
+
+    if (lookupError) {
+      return { error: "Unable to verify account right now. Please try again." };
+    }
+
+    if (!matches || matches.length === 0) {
+      return { error: "Invalid login credentials." };
+    }
+
+    if (matches.length > 1) {
+      return {
+        error:
+          "Multiple staff members share that name. Please sign in with your username, phone, or email.",
+      };
+    }
+
+    targetEmail = matches[0].email;
+    targetRole = matches[0].role as UserRole;
+    isActive = matches[0].is_active;
   }
 
-  const { data: matches, error: lookupError } = await query;
-
-  if (lookupError) {
-    return { error: "Unable to verify account right now. Please try again." };
-  }
-
-  if (!matches || matches.length === 0) {
-    return { error: "Invalid login credentials." };
-  }
-
-  if (matches.length > 1) {
-    return {
-      error:
-        "Multiple staff members share that name. Please sign in with your username, phone, or email.",
-    };
-  }
-
-  const profile = matches[0];
-
-  if (!profile.is_active) {
+  if (!isActive || !targetEmail) {
     return {
       error: "Your account has been deactivated. Please contact the Gym Owner.",
     };
   }
 
-  if (profile.role !== (selectedTab as UserRole)) {
+  if (targetRole !== (selectedTab as UserRole)) {
     return {
       error:
-        profile.role === "owner"
+        targetRole === "owner"
           ? "This is an Owner account. Please switch to the Owner / Admin tab."
           : "This is a Trainer account. Please switch to the Trainer tab.",
     };
@@ -83,7 +110,7 @@ export async function loginAction(
 
   const supabase = await createClient();
   const { error: signInError } = await supabase.auth.signInWithPassword({
-    email: profile.email,
+    email: targetEmail,
     password,
   });
 
@@ -101,7 +128,11 @@ export async function logoutAction() {
 }
 
 export async function forgotPasswordAction(email: string) {
-  const parsed = z.string().trim().email("Enter a valid email address").safeParse(email);
+  const parsed = z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .safeParse(email);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid email" };
   }
