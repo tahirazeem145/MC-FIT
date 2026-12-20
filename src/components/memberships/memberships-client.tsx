@@ -187,7 +187,71 @@ export function MembershipsClient({
           ) : (
             <Card className="border-[#E5E5E5] bg-white shadow-xs">
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
+                {/* Mobile Card List */}
+                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                  {filtered.map((ms) => (
+                    <div key={ms.id} className="space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <Link
+                            href={`/members/${ms.member_id}`}
+                            className="text-base font-semibold text-[#111111]"
+                          >
+                            {ms.member_name}
+                          </Link>
+                          <p className="text-xs text-neutral-500">
+                            {ms.member_phone} · {ms.plan_name_snapshot}
+                          </p>
+                        </div>
+                        {renderStatusBadge(ms.membership_status)}
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-neutral-600">
+                        <span>
+                          {formatDisplayDate(ms.start_date)} →{" "}
+                          {formatDisplayDate(ms.end_date)}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {ms.outstanding_amount > 0 ? (
+                            <span className="text-[#DC2626]">
+                              {formatINR(ms.outstanding_amount)} due
+                            </span>
+                          ) : (
+                            <span className="text-[#16A34A]">Paid</span>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="flex gap-2 pt-1">
+                        {ms.outstanding_amount > 0 ? (
+                          <Link
+                            href={`/payments?membership=${ms.id}`}
+                            className="flex-1"
+                          >
+                            <Button
+                              variant="outline"
+                              className="h-11 w-full text-xs font-semibold"
+                            >
+                              <CreditCard className="mr-1.5 h-4 w-4" />
+                              Pay
+                            </Button>
+                          </Link>
+                        ) : null}
+                        <Button
+                          variant="outline"
+                          onClick={() => openAssignForMember(ms.member_id)}
+                          className="h-11 flex-1 text-xs font-semibold text-[#FF6B00]"
+                        >
+                          <RefreshCw className="mr-1.5 h-4 w-4" />
+                          Renew
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">

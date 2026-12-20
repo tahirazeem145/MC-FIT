@@ -53,11 +53,13 @@ test.describe("Owner Flow & Financial Integrity", () => {
     });
 
     // Verify remaining balance is ₹2,000 on Pending Balances tab
-    await expect(page.getByText(memberName).first()).toBeVisible();
-    await expect(page.getByText("₹2,000").first()).toBeVisible();
+    const memberRow = page
+      .locator("table tr", { hasText: memberName })
+      .first();
+    await expect(memberRow).toBeVisible();
+    await expect(memberRow.getByText("₹2,000")).toBeVisible();
 
     // 5. Collect Remaining Balance (₹2,000 UPI)
-    const memberRow = page.locator("tr", { hasText: memberName }).first();
     await memberRow.getByRole("button", { name: /Collect/i }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("button", { name: /UPI \/ GPay/i }).click();
@@ -72,7 +74,7 @@ test.describe("Owner Flow & Financial Integrity", () => {
 
     // 6. Open Bills tab and verify Receipt + PDF download
     await page.getByRole("tab", { name: /All Bills & Payments/i }).click();
-    const billRow = page.locator("tr", { hasText: memberName }).first();
+    const billRow = page.locator("table tr", { hasText: memberName }).first();
     await expect(billRow).toBeVisible();
     await billRow.getByRole("link", { name: /Receipt/i }).click();
 

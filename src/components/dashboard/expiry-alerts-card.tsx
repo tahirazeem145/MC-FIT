@@ -89,7 +89,86 @@ export function ExpiryAlertsCard({ alerts }: { alerts: ExpiryAlertItem[] }) {
             description="All memberships in this filter are up to date."
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile Card View */}
+          <div className="divide-y divide-[#E5E5E5] md:hidden">
+            {filtered.slice(0, 8).map((item) => {
+              const isExpired = item.daysRemaining < 0;
+              const waMessage = isExpired
+                ? `Hi ${item.memberName}, your ${item.planName} membership at MC FIT TRICHY expired on ${formatDisplayDate(item.endDate)}. Please renew soon to continue your workouts!`
+                : `Hi ${item.memberName}, reminder from MC FIT TRICHY: your ${item.planName} membership expires on ${formatDisplayDate(item.endDate)} (${item.daysRemaining === 0 ? "today" : `in ${item.daysRemaining} day(s)`}).`;
+
+              return (
+                <div key={item.membershipId} className="space-y-3 py-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-[#111111]">
+                        {item.memberName}
+                      </p>
+                      <p className="text-xs text-neutral-500">
+                        {item.memberPhone} · {item.planName}
+                      </p>
+                      <p className="mt-0.5 text-xs text-neutral-600">
+                        Ends {formatDisplayDate(item.endDate)} (
+                        {isExpired
+                          ? `${Math.abs(item.daysRemaining)}d overdue`
+                          : item.daysRemaining === 0
+                            ? "today"
+                            : `${item.daysRemaining}d left`}
+                        )
+                      </p>
+                    </div>
+                    <Badge
+                      className={cn(
+                        "shrink-0 text-xs",
+                        isExpired
+                          ? "bg-red-100 text-[#DC2626] hover:bg-red-100"
+                          : "bg-amber-100 text-amber-800 hover:bg-amber-100"
+                      )}
+                    >
+                      {isExpired ? "Expired" : "Expiring Soon"}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <Link href={`/memberships?renew=${item.memberId}`}>
+                      <Button
+                        variant="outline"
+                        className="h-11 w-full text-xs font-semibold text-[#FF6B00]"
+                      >
+                        <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                        Renew
+                      </Button>
+                    </Link>
+                    <Link href={`/payments?member=${item.memberId}`}>
+                      <Button
+                        variant="outline"
+                        className="h-11 w-full text-xs font-semibold"
+                      >
+                        <CreditCard className="mr-1.5 h-3.5 w-3.5" />
+                        Pay
+                      </Button>
+                    </Link>
+                    <a
+                      href={buildWhatsAppUrl(item.memberPhone, waMessage)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button
+                        variant="outline"
+                        className="h-11 w-full text-xs font-semibold text-[#16A34A]"
+                      >
+                        <MessageCircle className="mr-1.5 h-3.5 w-3.5" />
+                        WhatsApp
+                      </Button>
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#E5E5E5] text-xs uppercase text-neutral-500">
@@ -204,6 +283,7 @@ export function ExpiryAlertsCard({ alerts }: { alerts: ExpiryAlertItem[] }) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </CardContent>
     </Card>

@@ -170,7 +170,48 @@ export function PaymentsClient({
           ) : (
             <Card className="border-[#E5E5E5] bg-white shadow-xs">
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
+                {/* Mobile Card List */}
+                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                  {filteredPending.map((item) => (
+                    <div key={item.membership_id} className="space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <Link
+                            href={`/members/${item.member_id}`}
+                            className="text-base font-semibold text-[#111111]"
+                          >
+                            {item.member_name}
+                          </Link>
+                          <p className="text-xs text-neutral-500">
+                            {item.member_phone} · {item.plan_name}
+                          </p>
+                        </div>
+                        {renderPaymentStatus(item.payment_status)}
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-neutral-600">
+                        <span>
+                          Paid {formatINR(item.total_paid)} /{" "}
+                          {formatINR(item.fee_amount)}
+                        </span>
+                        <span className="text-sm font-bold tabular-nums text-[#DC2626]">
+                          Due {formatINR(item.outstanding_amount)}
+                        </span>
+                      </div>
+
+                      <Button
+                        onClick={() => openCollectFor(item.membership_id)}
+                        className="h-11 w-full bg-[#FF6B00] text-sm font-semibold text-white hover:bg-[#e05e00]"
+                      >
+                        <CreditCard className="mr-2 h-4 w-4" />
+                        Collect Payment
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
@@ -253,7 +294,67 @@ export function PaymentsClient({
           ) : (
             <Card className="border-[#E5E5E5] bg-white shadow-xs">
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
+                {/* Mobile Card List */}
+                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                  {filteredPayments.map((p) => (
+                    <div key={p.payment_id} className="space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-xs font-bold text-[#111111]">
+                            {p.bill_number}
+                          </p>
+                          <Link
+                            href={`/members/${p.member_id}`}
+                            className="text-base font-semibold text-[#111111]"
+                          >
+                            {p.member_name}
+                          </Link>
+                          <p className="text-xs text-neutral-500">
+                            {p.plan_name} · {formatDisplayDate(p.payment_date)}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-base font-bold tabular-nums text-[#16A34A]">
+                            {formatINR(p.amount)}
+                          </p>
+                          <Badge variant="secondary" className="mt-1 uppercase">
+                            {p.payment_method}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2 pt-1">
+                        {p.bill_id ? (
+                          <Link
+                            href={`/payments/bills/${p.bill_id}`}
+                            className="flex-1"
+                          >
+                            <Button
+                              variant="outline"
+                              className="h-11 w-full text-xs font-semibold"
+                            >
+                              <Receipt className="mr-1.5 h-4 w-4" />
+                              View Receipt
+                            </Button>
+                          </Link>
+                        ) : null}
+                        {isOwner ? (
+                          <Button
+                            variant="outline"
+                            onClick={() => setAdjustTarget(p)}
+                            className="h-11 px-4 text-xs text-[#DC2626]"
+                          >
+                            <RotateCcw className="mr-1.5 h-4 w-4" />
+                            Adjust
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">

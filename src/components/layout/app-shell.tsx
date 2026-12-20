@@ -178,7 +178,47 @@ export function AppShell({
           </Sheet>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 p-4 pb-24 sm:p-6 lg:p-8 lg:pb-8">
+          {children}
+        </main>
+
+        {/* Mobile Bottom Navigation (<= 5 items, 44px+ touch targets) */}
+        <nav
+          aria-label="Mobile navigation"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#E5E5E5] bg-white/95 backdrop-blur-sm lg:hidden"
+        >
+          {[
+            { label: "Home", href: "/dashboard", icon: LayoutDashboard },
+            { label: "Members", href: "/members", icon: Users },
+            { label: "Plans", href: "/memberships", icon: IdCard },
+            { label: "Pay", href: "/payments", icon: CreditCard },
+          ].map((item) => {
+            const isActive =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors",
+                  isActive ? "text-[#FF6B00]" : "text-neutral-500"
+                )}
+              >
+                <Icon className="h-5 w-5" />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold text-neutral-500"
+          >
+            <Menu className="h-5 w-5" />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
     </div>
   );
