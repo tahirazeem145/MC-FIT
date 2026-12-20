@@ -1,16 +1,24 @@
 import { requireStaff } from "@/lib/auth/get-current-user";
+import { USER_ROLES } from "@/lib/constants";
+import { getMembershipsPageData } from "@/lib/memberships/queries";
+import { MembershipsClient } from "@/components/memberships/memberships-client";
 
-export default async function MembershipsPage() {
-  await requireStaff();
+export default async function MembershipsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
+  const staff = await requireStaff();
+  const params = await searchParams;
+  const data = await getMembershipsPageData({});
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-        Memberships
-      </h1>
-      <p className="text-sm text-neutral-500">
-        Membership plans, registrations, and renewals (coming in Phase 6).
-      </p>
-    </div>
+    <MembershipsClient
+      memberships={data.memberships}
+      plans={data.plans}
+      memberOptions={data.memberOptions}
+      isOwner={staff.role === USER_ROLES.OWNER}
+      initialStatus={params.status ?? "all"}
+    />
   );
 }
