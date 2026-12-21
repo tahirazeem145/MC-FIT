@@ -129,7 +129,7 @@ export function AppShell({
       {/* Subtle Obsidian Gym Atmospheric Backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 opacity-20 print:hidden"
+        className="pointer-events-none fixed inset-0 z-0 opacity-35 print:hidden"
         style={{
           backgroundImage: "url('/images/obsidian-bg.png')",
           backgroundSize: "cover",
@@ -138,7 +138,7 @@ export function AppShell({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-br from-[#0B0D14]/95 via-[#0B0D14]/88 to-[#11131C]/95 print:hidden"
+        className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-br from-[#0B0D14]/88 via-[#0B0D14]/78 to-[#11131C]/88 print:hidden"
       />
 
       {/* Desktop Fixed Left Sidebar */}

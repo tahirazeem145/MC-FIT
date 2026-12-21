@@ -98,7 +98,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
       <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
         {/* Obsidian Hero Revenue Card */}
         <Link href="/reports" className="block lg:col-span-5">
-          <article className="relative flex h-full flex-col justify-between gap-5 overflow-hidden rounded-2xl border border-[#262B3D] bg-gradient-to-br from-[#161923] via-[#11131C] to-[#08090E] p-6 text-[#F8FAFC] shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition hover:border-[#F97316]/60">
+          <article className="glass-card glass-card-hover relative flex h-full flex-col justify-between gap-5 overflow-hidden rounded-2xl p-6 text-[#F8FAFC] hover:border-[#F97316]/60">
             <div className="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-[#F97316]/12 blur-2xl" />
             <div className="relative flex items-start justify-between gap-4">
               <div>
@@ -152,10 +152,10 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           </article>
         </Link>
 
-        {/* 3x2 Pastel KPI Grid */}
+        {/* 3x2 Frosted Glass Pastel KPI Grid */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-7">
           <Link href="/members" className="block">
-            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#E0E7FF] p-5 text-[#1E1B4B] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#E0E7FF]/88 p-5 text-[#1E1B4B] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#E0E7FF]/95">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E1B4B]/70">
                   Total Members
@@ -172,7 +172,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           </Link>
 
           <Link href="/memberships?status=active" className="block">
-            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#D1FAE5] p-5 text-[#064E3B] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#D1FAE5]/88 p-5 text-[#064E3B] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#D1FAE5]/95">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#064E3B]/75">
                   Active Members
@@ -191,7 +191,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           </Link>
 
           <Link href="/members" className="block">
-            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#FFEDD5] p-5 text-[#431407] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#FFEDD5]/88 p-5 text-[#431407] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#FFEDD5]/95">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#431407]/75">
                   New This Month
@@ -208,7 +208,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           </Link>
 
           <Link href="/memberships?status=expiring_soon" className="block">
-            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#FFEDD5] p-5 text-[#431407] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#FFEDD5]/88 p-5 text-[#431407] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#FFEDD5]/95">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#431407]/75">
                   Expiring Soon
@@ -225,7 +225,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           </Link>
 
           <Link href="/memberships?status=expired" className="block">
-            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#FFE4E6] p-5 text-[#4C0519] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#FFE4E6]/88 p-5 text-[#4C0519] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#FFE4E6]/95">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#4C0519]/75">
                   Expired Plans
@@ -242,7 +242,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           </Link>
 
           <Link href="/payments?filter=pending" className="block">
-            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#E0E7FF] p-5 text-[#1E1B4B] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#E0E7FF]/88 p-5 text-[#1E1B4B] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#E0E7FF]/95">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E1B4B]/75">
                   Total Outstanding
