@@ -20,7 +20,7 @@ for (const vp of VIEWPORTS) {
     expect(hasHorizontalOverflow).toBe(false);
 
     // Sign in as Owner and verify mobile menu vs desktop sidebar
-    await page.getByPlaceholder("Enter your password").fill("mcfit@admin");
+    await page.getByPlaceholder("Enter Password").fill("mcfit@admin");
     await page.getByRole("button", { name: /Login to Dashboard/i }).click();
     await page.waitForURL("**/dashboard", { timeout: 20_000 });
 

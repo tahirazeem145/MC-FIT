@@ -1,221 +1,227 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import {
-  Dumbbell,
-  Eye,
-  EyeOff,
-  Lock,
-  LogIn,
-  Mail,
-  ShieldCheck,
-  User,
-} from "lucide-react";
+import { FormEvent, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, Eye, EyeOff, Loader2, Lock, LogIn, Mail } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
+import RoleSelector, { type Role } from "@/components/auth/role-selector";
+import SecurityFooter from "@/components/auth/security-footer";
+import ForgotPasswordModal from "@/components/auth/forgot-password-modal";
+import { useSpotlight } from "@/components/auth/use-spotlight";
 import { loginAction } from "@/lib/auth/actions";
-import { cn } from "@/lib/utils";
 
-const formSchema = z.object({
-  identifier: z.string().trim().min(2, "Please enter your login ID"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  rememberMe: z.boolean().optional(),
-});
-
-type FormValues = z.infer<typeof formSchema>;
+const field =
+  "group flex h-[3.4rem] items-center gap-4 rounded-[1rem] border bg-white px-4 transition-all duration-200 hover:border-brand/60 hover:shadow-md focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20";
 
 export function LoginForm() {
-  const [selectedTab, setSelectedTab] = useState<"owner" | "trainer">("owner");
-  const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [role, setRole] = useState<Role>("owner");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [errors, setErrors] = useState<{
+    identifier?: string;
+    password?: string;
+  }>({});
+  const [loading, setLoading] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const wrap = useSpotlight<HTMLDivElement>(true);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      identifier: "",
-      password: "",
-      rememberMe: true,
-    },
-  });
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const next: typeof errors = {};
+    if (role === "trainer" && !identifier.trim()) {
+      next.identifier = "Enter your Trainer Name.";
+    }
+    if (!password || password.length < 6) {
+      next.password = "Enter your password (at least 6 characters).";
+    }
+    setErrors(next);
+    if (Object.keys(next).length) {
+      setAttempt((a) => a + 1);
+      return;
+    }
 
-  async function onSubmit(values: FormValues) {
-    setIsSubmitting(true);
+    setLoading(true);
     try {
       const result = await loginAction({
-        identifier: values.identifier,
-        password: values.password,
-        selectedTab,
+        identifier: role === "trainer" ? identifier.trim() : undefined,
+        password,
+        selectedTab: role,
       });
 
       if (result?.error) {
         toast.error(result.error);
+        setAttempt((a) => a + 1);
       }
     } catch {
-      // Next.js redirect() throws a NEXT_REDIRECT error on success; ignore it here.
+      // Next.js redirect() throws NEXT_REDIRECT on success
     } finally {
-      setIsSubmitting(false);
+      setLoading(false);
     }
-  }
+  };
 
   return (
-    <div className="relative w-full max-w-[445px] overflow-hidden rounded-2xl bg-white p-8 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-10">
-      {/* Top-right diagonal brand corner accent */}
-      <div className="pointer-events-none absolute right-4 top-0 flex gap-2">
-        <div className="h-9 w-3.5 -skew-x-[30deg] bg-neutral-200" />
-        <div className="h-9 w-4 -skew-x-[30deg] bg-[#FF6B00]" />
-      </div>
+    <div
+      ref={wrap}
+      className="group relative mx-auto w-full max-w-[34rem] animate-rise rounded-[1.4rem] p-[2px] shadow-2xl lg:flex lg:h-full lg:max-w-none lg:flex-col"
+      style={{ animationDelay: ".15s" }}
+    >
+      {/* cursor-following glow on the card edge */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[1.4rem] opacity-0 transition-opacity duration-300 group-data-[active]:opacity-100"
+        style={{
+          background:
+            "radial-gradient(18rem circle at var(--x, 50%) var(--y, 0%), #FF7900 0%, rgba(255,121,0,0) 65%)",
+        }}
+      />
+      <div className="relative isolate mx-auto flex w-full flex-1 flex-col justify-center overflow-hidden rounded-[1.35rem] bg-[#FAFAFB] px-5 py-6 sm:px-10 sm:py-8 lg:px-12 lg:py-10">
+        {/* soft light inside the card */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-data-[active]:opacity-100"
+          style={{
+            background:
+              "radial-gradient(24rem circle at var(--x, 50%) var(--y, 0%), rgba(255,121,0,.10), rgba(255,121,0,0) 70%)",
+          }}
+        />
+        <div
+          className="pointer-events-none absolute right-[2.6rem] top-[1.1rem] hidden -skew-x-[28deg] gap-1.5 sm:flex"
+          aria-hidden="true"
+        >
+          <span className="h-[2rem] w-[0.9rem] bg-line" />
+          <span className="h-[2rem] w-[0.9rem] bg-brand" />
+        </div>
 
-      <div className="text-center">
-        <h1 className="text-[28px] font-extrabold tracking-tight text-[#111111] sm:text-[32px]">
+        <h2 className="text-center text-3xl font-extrabold text-ink sm:text-4xl">
           Welcome Back!
-        </h1>
-        <p className="mt-1 text-sm text-neutral-500">
+        </h2>
+        <p className="mt-2 text-center text-sm text-ink/85 sm:text-base">
           Login to access MC FIT TRICHY management system
         </p>
-      </div>
 
-      {/* Cosmetic Role Tab Switcher (Permissions are always verified in DB) */}
-      <div className="mt-7 grid grid-cols-2 rounded-xl bg-neutral-100 p-1">
-        <button
-          type="button"
-          onClick={() => setSelectedTab("owner")}
-          className={cn(
-            "flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-all",
-            selectedTab === "owner"
-              ? "bg-[#FF6B00] text-white shadow-sm"
-              : "text-neutral-600 hover:text-neutral-900"
-          )}
-        >
-          <User className="h-4 w-4" />
-          Owner / Admin
-        </button>
-        <button
-          type="button"
-          onClick={() => setSelectedTab("trainer")}
-          className={cn(
-            "flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-all",
-            selectedTab === "trainer"
-              ? "bg-[#FF6B00] text-white shadow-sm"
-              : "text-neutral-600 hover:text-neutral-900"
-          )}
-        >
-          <Dumbbell className="h-4 w-4" />
-          Trainer
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
-        <div>
-          <div className="relative">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-            <Input
-              {...register("identifier")}
-              type="text"
-              autoComplete="username"
-              placeholder={
-                selectedTab === "owner"
-                  ? "Email or Phone Number"
-                  : "Trainer Name, Email or Phone"
-              }
-              className="h-11 rounded-lg border-neutral-200 bg-white pl-10 text-sm focus-visible:border-[#FF6B00] focus-visible:ring-[#FF6B00]/20"
-            />
+        <form onSubmit={submit} noValidate className="mt-7 space-y-4">
+          <div className="mb-2">
+            <RoleSelector value={role} onChange={setRole} />
           </div>
-          {errors.identifier ? (
-            <p className="mt-1 text-xs text-red-600">
-              {errors.identifier.message}
-            </p>
-          ) : null}
-        </div>
 
-        <div>
-          <div className="relative">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-            <Input
-              {...register("password")}
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              placeholder="Enter Password"
-              className="h-11 rounded-lg border-neutral-200 bg-white pl-10 pr-10 text-sm focus-visible:border-[#FF6B00] focus-visible:ring-[#FF6B00]/20"
-            />
+          {/* Trainer Name (shown only for Trainer role) */}
+          {role === "trainer" ? (
+            <div
+              key={`i${attempt}`}
+              className={errors.identifier ? "animate-shake" : ""}
+            >
+              <label
+                className={`${field} ${errors.identifier ? "border-red-500" : "border-line"}`}
+              >
+                <Mail
+                  className="h-5 w-5 shrink-0 text-ink transition-colors group-focus-within:text-brand"
+                  strokeWidth={1.7}
+                />
+                <input
+                  type="text"
+                  autoComplete="username"
+                  aria-label="Trainer Name"
+                  placeholder="Enter your name"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  className="h-full w-full bg-transparent text-base text-ink outline-none placeholder:text-neutral-400"
+                />
+              </label>
+              {errors.identifier ? (
+                <p role="alert" className="mt-1.5 pl-2 text-sm text-red-600">
+                  {errors.identifier}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div
+            key={`p${attempt}`}
+            className={errors.password ? "animate-shake" : ""}
+          >
+            <label
+              className={`${field} ${errors.password ? "border-red-500" : "border-line"}`}
+            >
+              <Lock
+                className="h-5 w-5 shrink-0 text-ink transition-colors group-focus-within:text-brand"
+                strokeWidth={1.7}
+              />
+              <input
+                type={show ? "text" : "password"}
+                autoComplete="current-password"
+                aria-label="Password"
+                placeholder="Enter Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-full w-full bg-transparent text-base text-ink outline-none placeholder:text-neutral-400"
+              />
+              <button
+                type="button"
+                onClick={() => setShow((s) => !s)}
+                aria-label={show ? "Hide password" : "Show password"}
+                aria-pressed={show}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                {show ? (
+                  <Eye className="h-5 w-5" />
+                ) : (
+                  <EyeOff className="h-5 w-5" />
+                )}
+              </button>
+            </label>
+            {errors.password ? (
+              <p role="alert" className="mt-1.5 pl-2 text-sm text-red-600">
+                {errors.password}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <label className="flex cursor-pointer select-none items-center gap-3 text-sm font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="peer sr-only"
+              />
+              <span className="grid h-5 w-5 place-items-center rounded-md border-2 border-line bg-white text-transparent transition peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:ring-offset-2">
+                <Check className="h-3.5 w-3.5" strokeWidth={3} />
+              </span>
+              Remember Me
+            </label>
             <button
               type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700"
+              onClick={() => setForgot(true)}
+              className="text-sm font-bold text-brand hover:underline"
             >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
+              Forgot Password?
             </button>
           </div>
-          {errors.password ? (
-            <p className="mt-1 text-xs text-red-600">
-              {errors.password.message}
-            </p>
-          ) : null}
-        </div>
 
-        <div className="flex items-center justify-between pt-0.5">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-neutral-700">
-            <Checkbox
-              checked={rememberMe}
-              onCheckedChange={(checked) => setRememberMe(checked === true)}
-              className="border-neutral-300 data-[state=checked]:border-[#FF6B00] data-[state=checked]:bg-[#FF6B00]"
-            />
-            Remember Me
-          </label>
-          <Link
-            href="/forgot-password"
-            className="text-xs font-semibold text-[#FF6B00] hover:underline"
+          <button
+            type="submit"
+            disabled={loading}
+            className="relative flex h-[3.6rem] w-full items-center justify-center gap-3 overflow-hidden rounded-[1rem] bg-brand text-base font-bold text-white shadow-lg shadow-brand/30 transition duration-200 before:absolute before:inset-y-0 before:-left-1/3 before:w-1/4 before:-skew-x-[20deg] before:bg-white/35 before:transition-transform before:duration-700 hover:-translate-y-0.5 hover:bg-brand-dark hover:before:translate-x-[650%] active:scale-[.985] disabled:cursor-wait disabled:opacity-80 disabled:hover:translate-y-0 sm:text-lg"
           >
-            Forgot Password?
-          </Link>
-        </div>
+            {loading ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <LogIn className="h-5 w-5" />
+            )}
+            {loading ? "Logging in…" : "Login to Dashboard"}
+          </button>
+        </form>
 
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          className="mt-1 h-11 w-full rounded-lg bg-[#FF6B00] text-sm font-semibold text-white shadow-sm hover:bg-[#e05e00]"
-        >
-          <LogIn className="mr-2 h-4 w-4" />
-          {isSubmitting ? "Signing in..." : "Login"}
-        </Button>
-      </form>
-
-      <div className="mt-7 text-center">
-        <div className="flex items-center gap-3">
-          <span className="h-px flex-1 bg-neutral-200" />
-          <span className="text-xs text-neutral-500">
-            Secure &amp; Trusted Access
-          </span>
-          <span className="h-px flex-1 bg-neutral-200" />
-        </div>
-        <div className="mt-4 flex items-center justify-center gap-2.5 text-left">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1C1C1C] text-white">
-            <ShieldCheck className="h-4 w-4 text-white" />
-          </div>
-          <div>
-            <p className="text-xs font-extrabold leading-tight tracking-tight text-[#111111]">
-              MC FIT TRICHY
-            </p>
-            <p className="text-[11px] leading-tight text-neutral-500">
-              Gym Management System
-            </p>
-          </div>
-        </div>
+        <SecurityFooter />
+        {forgot && typeof document !== "undefined"
+          ? createPortal(
+              <ForgotPasswordModal onClose={() => setForgot(false)} />,
+              document.body
+            )
+          : null}
       </div>
     </div>
   );

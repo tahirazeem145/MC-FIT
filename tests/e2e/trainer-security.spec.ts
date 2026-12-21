@@ -6,9 +6,9 @@ test.describe("Trainer Operational Flow & Security Restrictions", () => {
   }) => {
     // 1. Login as Trainer (Karthik / Trainer@2026)
     await page.goto("/login");
-    await page.getByRole("button", { name: "Trainer", exact: true }).click();
+    await page.getByRole("radio", { name: /Trainer/i }).click();
     await page.getByPlaceholder("Enter your name").fill("Karthik");
-    await page.getByPlaceholder("Enter your password").fill("Trainer@2026");
+    await page.getByPlaceholder("Enter Password").fill("Trainer@2026");
     await page.getByRole("button", { name: /Login to Dashboard/i }).click();
 
     await page.waitForURL("**/dashboard", { timeout: 20_000 });

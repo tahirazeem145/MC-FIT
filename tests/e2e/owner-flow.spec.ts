@@ -15,7 +15,7 @@ test.describe("Owner Flow & Financial Integrity", () => {
     // 1. Login as Owner (password-only tab)
     await page.goto("/login");
     await expect(page.getByText("Welcome Back!")).toBeVisible();
-    await page.getByPlaceholder("Enter your password").fill("mcfit@admin");
+    await page.getByPlaceholder("Enter Password").fill("mcfit@admin");
     await page.getByRole("button", { name: /Login to Dashboard/i }).click();
 
     await page.waitForURL("**/dashboard", { timeout: 20_000 });

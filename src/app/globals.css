@@ -46,6 +46,57 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --color-brand: #FF7900;
+  --color-brand-alt: #F58220;
+  --color-brand-dark: #E56D00;
+  --color-ink: #151515;
+  --color-night: #080808;
+  --color-mist: #F4F4F5;
+  --color-line: #DDDDDD;
+  --animate-wipe: wipe 0.85s cubic-bezier(0.7, 0, 0.2, 1) both;
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-slide-in: slideIn 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-stripe-tl: stripeTl 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-stripe-br: stripeBr 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+  --animate-shake: shake 0.45s ease-in-out;
+  --animate-glow: glow 4s ease-in-out infinite;
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes wipe {
+  from { clip-path: inset(-10% 100% -10% -5%); }
+  to { clip-path: inset(-10% -5% -10% -5%); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes stripeTl {
+  from { transform: translate(-45%, -45%); }
+  to { transform: none; }
+}
+@keyframes stripeBr {
+  from { transform: translate(45%, 45%); }
+  to { transform: none; }
+}
+@keyframes shake {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes glow {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 121, 0, 0.25)); }
+  50% { filter: drop-shadow(0 0 14px rgba(255, 121, 0, 0.75)); }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
 }
 
 :root {

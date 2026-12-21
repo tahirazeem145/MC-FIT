@@ -435,13 +435,13 @@ export function SettingsClient({
         </TabsContent>
 
         <TabsContent value="trainers" className="mt-4 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-neutral-500">
               Trainers sign in using their Name and registered Password.
             </p>
             <Button
               onClick={() => setTrainerOpen(true)}
-              className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+              className="h-11 bg-[#FF6B00] text-white hover:bg-[#e05e00] sm:h-9"
             >
               <Plus className="mr-1.5 h-4 w-4" />
               Create Trainer

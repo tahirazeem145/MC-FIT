@@ -112,24 +112,24 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Input
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="w-auto"
+              className="w-full sm:w-auto"
             />
-            <span className="text-xs text-neutral-500">to</span>
+            <span className="hidden text-xs text-neutral-500 sm:inline">to</span>
             <Input
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-auto"
+              className="w-full sm:w-auto"
             />
             <Button
               size="sm"
               onClick={() => applyRange(fromDate, toDate)}
-              className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+              className="h-10 bg-[#FF6B00] text-white hover:bg-[#e05e00] sm:h-9"
             >
               Apply
             </Button>
@@ -243,7 +243,35 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
                 No payments recorded in this date range.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                  {transactions.map((t) => (
+                    <div key={t.id} className="space-y-1.5 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-xs font-bold text-[#111111]">
+                            {t.billNumber}
+                          </p>
+                          <p className="font-semibold text-[#111111]">
+                            {t.memberName}
+                          </p>
+                          <p className="text-xs text-neutral-500">
+                            {t.planName} · {formatDisplayDate(t.date)}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold tabular-nums text-[#16A34A]">
+                            {formatINR(t.amount)}
+                          </p>
+                          <Badge variant="secondary" className="mt-1 uppercase">
+                            {t.method}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
@@ -284,6 +312,7 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </CardContent>
         </Card>
