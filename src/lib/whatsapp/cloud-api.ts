@@ -1,3 +1,11 @@
+export function getWhatsAppApiVersion(): string {
+  return process.env.WHATSAPP_API_VERSION?.trim() || "v21.0";
+}
+
+export function getWhatsAppTemplateName(): string | null {
+  return process.env.WHATSAPP_TEMPLATE_NAME?.trim() || null;
+}
+
 export function isWhatsAppCloudConfigured(): boolean {
   return Boolean(
     process.env.WHATSAPP_ACCESS_TOKEN?.trim() &&
@@ -10,29 +18,285 @@ export function normalizeWhatsAppDigits(phone: string): string {
   return digits.length === 10 ? `91${digits}` : digits;
 }
 
-export interface SendWhatsAppDocumentResult {
+export interface WhatsAppMediaUploadResult {
+  ok: boolean;
+  mediaId?: string;
+  error?: string;
+}
+
+export interface SendWhatsAppMessageResult {
   ok: boolean;
   configured: boolean;
+  deliveryMode: "template" | "document";
+  templateName?: string | null;
+  mediaId?: string;
   messageId?: string;
   to?: string;
   error?: string;
 }
 
 /**
- * Sends ONLY a PDF document (no text body or caption) via Meta WhatsApp Business Cloud API.
+ * Uploads a PDF buffer to Meta's WhatsApp Media endpoint and returns its media_id.
  */
-export async function sendWhatsAppPdfDocument(params: {
-  toPhone: string;
-  pdfUrl: string;
-  filename: string;
-}): Promise<SendWhatsAppDocumentResult> {
+export async function uploadWhatsAppMediaPdf(
+  pdfBuffer: Uint8Array,
+  filename: string
+): Promise<WhatsAppMediaUploadResult> {
   const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const version = getWhatsAppApiVersion();
+
+  if (!token || !phoneNumberId) {
+    return {
+      ok: false,
+      error: "WhatsApp Cloud API credentials are not configured.",
+    };
+  }
+
+  const form = new FormData();
+  form.append("messaging_product", "whatsapp");
+  form.append("type", "application/pdf");
+  const blob = new Blob([new Uint8Array(pdfBuffer)], {
+    type: "application/pdf",
+  });
+  form.append("file", blob, filename);
+
+  const response = await fetch(
+    `https://graph.facebook.com/${version}/${phoneNumberId}/media`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: form,
+    }
+  );
+
+  const json = (await response.json().catch(() => ({}))) as {
+    id?: string;
+    error?: { message?: string };
+  };
+
+  if (!response.ok || !json.id) {
+    return {
+      ok: false,
+      error:
+        json.error?.message ??
+        `WhatsApp media upload failed (${response.status}).`,
+    };
+  }
+
+  return { ok: true, mediaId: json.id };
+}
+
+/**
+ * Sends a WhatsApp Utility Template with a PDF document header.
+ * Template body expects: {{1}} Member Name, {{2}} Amount (INR), {{3}} Bill Number.
+ */
+export async function sendReceiptTemplateWithMedia(params: {
+  toPhone: string;
+  mediaId: string;
+  filename: string;
+  memberName: string;
+  amountPlain: string;
+  billNumber: string;
+  templateName: string;
+}): Promise<SendWhatsAppMessageResult> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const version = getWhatsAppApiVersion();
 
   if (!token || !phoneNumberId) {
     return {
       ok: false,
       configured: false,
+      deliveryMode: "template",
+      templateName: params.templateName,
+      error: "WhatsApp Cloud API credentials are not configured.",
+    };
+  }
+
+  const to = normalizeWhatsAppDigits(params.toPhone);
+  if (!to || to.length < 10) {
+    return {
+      ok: false,
+      configured: true,
+      deliveryMode: "template",
+      templateName: params.templateName,
+      error: "Member phone number is invalid for WhatsApp.",
+    };
+  }
+
+  const response = await fetch(
+    `https://graph.facebook.com/${version}/${phoneNumberId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to,
+        type: "template",
+        template: {
+          name: params.templateName,
+          language: { code: "en" },
+          components: [
+            {
+              type: "header",
+              parameters: [
+                {
+                  type: "document",
+                  document: {
+                    id: params.mediaId,
+                    filename: params.filename,
+                  },
+                },
+              ],
+            },
+            {
+              type: "body",
+              parameters: [
+                { type: "text", text: params.memberName },
+                { type: "text", text: params.amountPlain },
+                { type: "text", text: params.billNumber },
+              ],
+            },
+          ],
+        },
+      }),
+    }
+  );
+
+  const json = (await response.json().catch(() => ({}))) as {
+    messages?: Array<{ id?: string }>;
+    error?: { message?: string };
+  };
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      configured: true,
+      deliveryMode: "template",
+      templateName: params.templateName,
+      mediaId: params.mediaId,
+      to,
+      error:
+        json.error?.message ??
+        `WhatsApp template send failed (${response.status}).`,
+    };
+  }
+
+  return {
+    ok: true,
+    configured: true,
+    deliveryMode: "template",
+    templateName: params.templateName,
+    mediaId: params.mediaId,
+    to,
+    messageId: json.messages?.[0]?.id,
+  };
+}
+
+/**
+ * Sends a free-form PDF document attachment when inside the 24h customer-service window.
+ */
+export async function sendReceiptDocumentWithMedia(params: {
+  toPhone: string;
+  mediaId: string;
+  filename: string;
+}): Promise<SendWhatsAppMessageResult> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const version = getWhatsAppApiVersion();
+
+  if (!token || !phoneNumberId) {
+    return {
+      ok: false,
+      configured: false,
+      deliveryMode: "document",
+      error: "WhatsApp Cloud API credentials are not configured.",
+    };
+  }
+
+  const to = normalizeWhatsAppDigits(params.toPhone);
+  if (!to || to.length < 10) {
+    return {
+      ok: false,
+      configured: true,
+      deliveryMode: "document",
+      error: "Member phone number is invalid for WhatsApp.",
+    };
+  }
+
+  const response = await fetch(
+    `https://graph.facebook.com/${version}/${phoneNumberId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to,
+        type: "document",
+        document: {
+          id: params.mediaId,
+          filename: params.filename,
+        },
+      }),
+    }
+  );
+
+  const json = (await response.json().catch(() => ({}))) as {
+    messages?: Array<{ id?: string }>;
+    error?: { message?: string };
+  };
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      configured: true,
+      deliveryMode: "document",
+      mediaId: params.mediaId,
+      to,
+      error:
+        json.error?.message ??
+        `WhatsApp document send failed (${response.status}).`,
+    };
+  }
+
+  return {
+    ok: true,
+    configured: true,
+    deliveryMode: "document",
+    mediaId: params.mediaId,
+    to,
+    messageId: json.messages?.[0]?.id,
+  };
+}
+
+/**
+ * Legacy URL-based PDF document helper (used if signed URL delivery is requested directly).
+ */
+export async function sendWhatsAppPdfDocument(params: {
+  toPhone: string;
+  pdfUrl: string;
+  filename: string;
+}): Promise<SendWhatsAppMessageResult> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const version = getWhatsAppApiVersion();
+
+  if (!token || !phoneNumberId) {
+    return {
+      ok: false,
+      configured: false,
+      deliveryMode: "document",
       error:
         "WhatsApp Business Cloud API credentials (WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID) are not configured.",
     };
@@ -43,12 +307,13 @@ export async function sendWhatsAppPdfDocument(params: {
     return {
       ok: false,
       configured: true,
+      deliveryMode: "document",
       error: "Member phone number is invalid for WhatsApp.",
     };
   }
 
   const response = await fetch(
-    `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`,
+    `https://graph.facebook.com/${version}/${phoneNumberId}/messages`,
     {
       method: "POST",
       headers: {
@@ -77,6 +342,7 @@ export async function sendWhatsAppPdfDocument(params: {
     return {
       ok: false,
       configured: true,
+      deliveryMode: "document",
       to,
       error:
         json.error?.message ??
@@ -87,6 +353,7 @@ export async function sendWhatsAppPdfDocument(params: {
   return {
     ok: true,
     configured: true,
+    deliveryMode: "document",
     to,
     messageId: json.messages?.[0]?.id,
   };

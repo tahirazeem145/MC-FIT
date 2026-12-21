@@ -89,6 +89,8 @@ export function CompleteRegistrationDialog({
   const [gender, setGender] = useState<"male" | "female" | "other" | "none">("none");
   const [joiningDate, setJoiningDate] = useState(getTodayIST());
   const [notes, setNotes] = useState("");
+  const [whatsappReceiptConsent, setWhatsappReceiptConsent] = useState(true);
+  const [whatsappMarketingConsent, setWhatsappMarketingConsent] = useState(true);
 
   // Section B: Membership Details
   const [assignMembership, setAssignMembership] = useState(true);
@@ -123,6 +125,8 @@ export function CompleteRegistrationDialog({
     setGender("none");
     setJoiningDate(today);
     setNotes("");
+    setWhatsappReceiptConsent(true);
+    setWhatsappMarketingConsent(true);
     setAssignMembership(true);
     setPlanId(firstPlan?.id ?? "");
     setDateMode("auto");
@@ -248,6 +252,8 @@ export function CompleteRegistrationDialog({
       payment_method: paymentMethod,
       transaction_ref: transactionRef.trim(),
       upi_confirmed: upiConfirmed,
+      whatsapp_receipt_consent: whatsappReceiptConsent,
+      whatsapp_marketing_consent: whatsappMarketingConsent,
       idempotency_key: idempotencyKey,
     });
     setSubmitting(false);
@@ -373,6 +379,35 @@ export function CompleteRegistrationDialog({
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Health notes, fitness goals, or preferred batch..."
                 />
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-[#262B3D] bg-[#11131C] p-3 sm:col-span-2">
+                <div className="flex items-start space-x-2.5">
+                  <Checkbox
+                    id="reg_wa_receipt_consent"
+                    checked={whatsappReceiptConsent}
+                    onCheckedChange={(v) => setWhatsappReceiptConsent(Boolean(v))}
+                  />
+                  <Label
+                    htmlFor="reg_wa_receipt_consent"
+                    className="cursor-pointer text-xs font-medium text-[#F8FAFC]"
+                  >
+                    Member consents to receive payment PDF receipts on WhatsApp
+                  </Label>
+                </div>
+                <div className="flex items-start space-x-2.5">
+                  <Checkbox
+                    id="reg_wa_marketing_consent"
+                    checked={whatsappMarketingConsent}
+                    onCheckedChange={(v) => setWhatsappMarketingConsent(Boolean(v))}
+                  />
+                  <Label
+                    htmlFor="reg_wa_marketing_consent"
+                    className="cursor-pointer text-xs font-medium text-[#94A3B8]"
+                  >
+                    Member consents to receive membership expiry &amp; renewal reminders on WhatsApp
+                  </Label>
+                </div>
               </div>
             </div>
           </section>

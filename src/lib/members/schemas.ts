@@ -43,6 +43,8 @@ export const registerCompleteMemberSchema = memberFormSchema
     payment_method: z.enum(["cash", "upi"]).default("cash"),
     transaction_ref: z.string().trim().max(100).optional().or(z.literal("")),
     upi_confirmed: z.boolean().default(false),
+    whatsapp_receipt_consent: z.boolean().default(true),
+    whatsapp_marketing_consent: z.boolean().default(true),
     idempotency_key: z.string().uuid(),
   })
   .superRefine((data, ctx) => {

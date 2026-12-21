@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOwner, requireStaff } from "@/lib/auth/get-current-user";
+import { dispatchPaymentReceiptWhatsApp } from "@/lib/whatsapp/receipt-dispatch";
 import {
   adjustmentSchema,
   collectPaymentSchema,
@@ -15,6 +16,7 @@ export interface CollectPaymentResult {
   billId?: string;
   billNumber?: string;
   duplicate?: boolean;
+  whatsappStatus?: string;
 }
 
 export async function collectPaymentAction(
@@ -50,6 +52,14 @@ export async function collectPaymentAction(
     duplicate: boolean;
   };
 
+  let whatsappStatus: string | undefined;
+  if (result.bill_id && !result.duplicate) {
+    const waRes = await dispatchPaymentReceiptWhatsApp({
+      billId: result.bill_id,
+    });
+    whatsappStatus = waRes.status;
+  }
+
   revalidatePath("/payments");
   revalidatePath("/memberships");
   revalidatePath("/members");
@@ -60,7 +70,18 @@ export async function collectPaymentAction(
     billId: result.bill_id,
     billNumber: result.bill_number,
     duplicate: result.duplicate,
+    whatsappStatus,
   };
+}
+
+export async function retryReceiptWhatsAppAction(billId: string) {
+  await requireStaff();
+  const res = await dispatchPaymentReceiptWhatsApp({
+    billId,
+    isRetry: true,
+  });
+  revalidatePath("/payments");
+  return res;
 }
 
 export async function recordAdjustmentAction(values: AdjustmentValues) {

@@ -10,6 +10,7 @@ import {
   type RegisterCompleteMemberValues,
 } from "@/lib/members/schemas";
 import { USER_ROLES } from "@/lib/constants";
+import { dispatchPaymentReceiptWhatsApp } from "@/lib/whatsapp/receipt-dispatch";
 
 export interface MemberActionResult {
   error?: string;
@@ -197,6 +198,8 @@ export async function registerCompleteMemberAction(
     p_payment_method: v.payment_method,
     p_transaction_ref: v.transaction_ref || null,
     p_idempotency_key: v.idempotency_key,
+    p_whatsapp_receipt_consent: v.whatsapp_receipt_consent,
+    p_whatsapp_marketing_consent: v.whatsapp_marketing_consent,
   });
 
   if (error) {
@@ -220,6 +223,10 @@ export async function registerCompleteMemberAction(
     bill_number?: string | null;
     duplicate?: boolean;
   };
+
+  if (result.bill_id && !result.duplicate) {
+    await dispatchPaymentReceiptWhatsApp({ billId: result.bill_id });
+  }
 
   revalidatePath("/members");
   revalidatePath(`/members/${result.member_id}`);
