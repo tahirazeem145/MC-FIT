@@ -40,22 +40,26 @@ export function ReceiptViewClient({
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       {/* Action Bar (hidden when printing) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between print:hidden">
         <Link href="/payments">
-          <Button variant="outline">
+          <Button variant="outline" className="h-11 w-full sm:h-9 sm:w-auto">
             <ArrowLeft className="mr-1.5 h-4 w-4" />
             Back to Payments
           </Button>
         </Link>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           <a href={`/api/receipts/${billId}`}>
-            <Button className="bg-[#FF6B00] text-white hover:bg-[#e05e00]">
+            <Button className="h-11 w-full bg-[#FF6B00] text-white hover:bg-[#e05e00] sm:h-9 sm:w-auto">
               <Download className="mr-1.5 h-4 w-4" />
               Download PDF
             </Button>
           </a>
-          <Button variant="outline" onClick={() => window.print()}>
+          <Button
+            variant="outline"
+            onClick={() => window.print()}
+            className="h-11 w-full sm:h-9 sm:w-auto"
+          >
             <Printer className="mr-1.5 h-4 w-4" />
             Print
           </Button>
@@ -66,7 +70,7 @@ export function ReceiptViewClient({
           >
             <Button
               variant="outline"
-              className="border-[#16A34A] text-[#16A34A] hover:bg-emerald-50"
+              className="h-11 w-full border-[#16A34A] text-[#16A34A] hover:bg-emerald-50 sm:h-9 sm:w-auto"
             >
               <MessageCircle className="mr-1.5 h-4 w-4" />
               Share via WhatsApp

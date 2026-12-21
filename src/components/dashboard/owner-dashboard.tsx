@@ -38,27 +38,27 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <Link href="/members?action=new">
-            <Button className="bg-[#FF6B00] text-white hover:bg-[#e05e00]">
+            <Button className="h-11 w-full bg-[#FF6B00] text-white hover:bg-[#e05e00] sm:h-9 sm:w-auto">
               <UserPlus className="mr-1.5 h-4 w-4" />
               Add Member
             </Button>
           </Link>
           <Link href="/payments?action=collect">
-            <Button variant="outline" className="border-[#111111] text-[#111111]">
+            <Button variant="outline" className="h-11 w-full border-[#111111] text-[#111111] sm:h-9 sm:w-auto">
               <CreditCard className="mr-1.5 h-4 w-4" />
               Collect Payment
             </Button>
           </Link>
           <Link href="/memberships?action=renew">
-            <Button variant="outline">
+            <Button variant="outline" className="h-11 w-full sm:h-9 sm:w-auto">
               <RefreshCw className="mr-1.5 h-4 w-4" />
               Renew
             </Button>
           </Link>
           <Link href="/reminders">
-            <Button variant="outline">
+            <Button variant="outline" className="h-11 w-full sm:h-9 sm:w-auto">
               <Bell className="mr-1.5 h-4 w-4" />
               Send Reminder
             </Button>

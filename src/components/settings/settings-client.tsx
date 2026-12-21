@@ -229,7 +229,7 @@ export function SettingsClient({
       </div>
 
       <Tabs defaultValue="gym">
-        <TabsList className="flex flex-wrap">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
           <TabsTrigger value="gym">Gym &amp; UPI QR</TabsTrigger>
           <TabsTrigger value="rules">Rules &amp; Reminders</TabsTrigger>
           <TabsTrigger value="trainers">
@@ -450,7 +450,46 @@ export function SettingsClient({
 
           <Card className="border-[#E5E5E5] bg-white shadow-xs">
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              {/* Mobile Card List */}
+              <div className="divide-y divide-[#E5E5E5] md:hidden">
+                {trainers.map((t) => (
+                  <div key={t.id} className="space-y-3 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-[#111111]">
+                          {t.full_name}
+                        </p>
+                        <p className="text-xs text-neutral-500">
+                          {t.phone ?? "—"} · {t.email}
+                        </p>
+                        <p className="text-[11px] text-neutral-400">
+                          Added {formatDisplayDate(t.created_at)}
+                        </p>
+                      </div>
+                      <Badge
+                        className={
+                          t.is_active
+                            ? "bg-emerald-100 text-[#16A34A] hover:bg-emerald-100"
+                            : "bg-neutral-200 text-neutral-600 hover:bg-neutral-200"
+                        }
+                      >
+                        {t.is_active ? "Active" : "Deactivated"}
+                      </Badge>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={() => setToggleTarget(t)}
+                      className="h-11 w-full text-xs font-semibold"
+                    >
+                      <Power className="mr-1.5 h-4 w-4" />
+                      {t.is_active ? "Deactivate Trainer" : "Activate Trainer"}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">

@@ -205,7 +205,7 @@ export function RemindersClient({
                       <Button
                         size="sm"
                         onClick={() => openCompose(item)}
-                        className="shrink-0 bg-[#16A34A] text-white hover:bg-emerald-700"
+                        className="h-11 w-full shrink-0 bg-[#16A34A] text-white hover:bg-emerald-700 sm:h-9 sm:w-auto"
                       >
                         <MessageCircle className="mr-1.5 h-4 w-4" />
                         Send WhatsApp
@@ -228,7 +228,35 @@ export function RemindersClient({
           ) : (
             <Card className="border-[#E5E5E5] bg-white shadow-xs">
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
+                {/* Mobile Card List */}
+                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                  {history.map((h) => (
+                    <div key={h.id} className="space-y-2 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-[#111111]">
+                            {h.member_name}
+                          </p>
+                          <p className="text-xs text-neutral-500">
+                            {h.member_phone} · {h.reminder_type.replace("_", " ")}
+                          </p>
+                        </div>
+                        <Badge variant="outline" className="text-xs capitalize">
+                          {h.delivery_status}
+                        </Badge>
+                      </div>
+                      <p className="line-clamp-2 text-xs text-neutral-600">
+                        {h.message_body}
+                      </p>
+                      <p className="text-[11px] text-neutral-400">
+                        {h.sent_by_name} · {formatDisplayDate(h.sent_at)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
