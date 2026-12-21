@@ -5,6 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentStaff } from "@/lib/auth/get-current-user";
 import { ReceiptPdfDocument } from "@/components/receipts/receipt-pdf";
+import {
+  isWhatsAppCloudConfigured,
+  sendWhatsAppPdfDocument,
+} from "@/lib/whatsapp/cloud-api";
 import type { BillSnapshot } from "@/types/bill";
 
 const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -36,7 +40,8 @@ export async function POST(
     React.createElement(ReceiptPdfDocument, { data: snapshot }) as never
   );
 
-  const storagePath = `${bill.id}/${bill.bill_number}.pdf`;
+  const fileName = `${bill.bill_number}.pdf`;
+  const storagePath = `${bill.id}/${fileName}`;
   const admin = createAdminClient();
 
   const { error: uploadError } = await admin.storage
@@ -59,13 +64,42 @@ export async function POST(
 
   if (signError || !signedData?.signedUrl) {
     return NextResponse.json(
-      { error: "Failed to generate receipt download link." },
+      { error: "Failed to generate PDF receipt URL." },
       { status: 500 }
     );
   }
 
+  if (!isWhatsAppCloudConfigured()) {
+    return NextResponse.json({
+      configured: false,
+      sent: false,
+      billNumber: bill.bill_number,
+      signedUrl: signedData.signedUrl,
+    });
+  }
+
+  const sendResult = await sendWhatsAppPdfDocument({
+    toPhone: snapshot.member_phone,
+    pdfUrl: signedData.signedUrl,
+    filename: fileName,
+  });
+
+  if (!sendResult.ok) {
+    return NextResponse.json(
+      {
+        configured: true,
+        sent: false,
+        error: sendResult.error ?? "Failed to send PDF via WhatsApp Cloud API.",
+      },
+      { status: 502 }
+    );
+  }
+
   return NextResponse.json({
-    signedUrl: signedData.signedUrl,
+    configured: true,
+    sent: true,
+    to: sendResult.to,
+    messageId: sendResult.messageId,
     billNumber: bill.bill_number,
   });
 }
