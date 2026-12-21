@@ -115,10 +115,10 @@ export function PaymentsClient({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
             Payments &amp; Bills
           </h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-[#A5A5B2]">
             Collect full or partial installments via Cash or UPI and generate
             unique bills
           </p>

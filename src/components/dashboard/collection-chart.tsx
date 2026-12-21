@@ -27,10 +27,10 @@ export function CollectionChart({
   const sliced = data.slice(-months);
 
   return (
-    <Card className="border-[#E5E5E5] bg-white">
+    <Card className="h-full border-[#E5E5E5] bg-white shadow-sm">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
         <div>
-          <CardTitle className="text-base font-bold text-[#111111]">
+          <CardTitle className="text-lg font-bold text-[#111111]">
             Monthly Collection Trend
           </CardTitle>
           <p className="text-xs text-neutral-500">
@@ -38,16 +38,16 @@ export function CollectionChart({
           </p>
         </div>
 
-        <div className="flex items-center rounded-lg bg-neutral-100 p-1">
+        <div className="inline-flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-neutral-100 p-1">
           {([3, 6, 12] as RangeOption[]).map((opt) => (
             <button
               key={opt}
               type="button"
               onClick={() => setMonths(opt)}
               className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-semibold transition",
+                "rounded-full px-3 py-1 text-xs font-semibold transition",
                 months === opt
-                  ? "bg-[#FF6B00] text-white shadow-sm"
+                  ? "bg-[#FF6A00] text-white shadow-xs"
                   : "text-neutral-600 hover:text-neutral-900"
               )}
             >
@@ -57,7 +57,7 @@ export function CollectionChart({
         </div>
       </CardHeader>
       <CardContent className="pt-2">
-        <div className="h-[280px] w-full">
+        <div className="h-[260px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={sliced}
@@ -79,8 +79,10 @@ export function CollectionChart({
               <Tooltip
                 formatter={(value) => formatINR(Number(value ?? 0))}
                 contentStyle={{
+                  backgroundColor: "#111117",
+                  color: "#F7F7FA",
                   borderRadius: "8px",
-                  border: "1px solid #E5E5E5",
+                  border: "1px solid rgba(255,106,0,0.4)",
                   fontSize: "12px",
                 }}
               />
@@ -89,14 +91,14 @@ export function CollectionChart({
                 dataKey="cash"
                 name="Cash"
                 stackId="a"
-                fill="#111111"
+                fill="#8B5CF6"
                 radius={[0, 0, 0, 0]}
               />
               <Bar
                 dataKey="upi"
                 name="UPI / GPay"
                 stackId="a"
-                fill="#FF6B00"
+                fill="#FF6A00"
                 radius={[4, 4, 0, 0]}
               />
             </BarChart>

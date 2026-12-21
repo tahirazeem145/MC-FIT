@@ -84,10 +84,10 @@ export function RemindersClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
+        <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
           WhatsApp Reminders
         </h1>
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-[#A5A5B2]">
           Send expiry and pending payment reminders via WhatsApp and track
           communication history
         </p>

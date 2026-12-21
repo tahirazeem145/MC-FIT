@@ -74,10 +74,10 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
             Financial &amp; Membership Reports
           </h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-[#A5A5B2]">
             Owner-only revenue breakdown, renewals, and plan statistics
           </p>
         </div>

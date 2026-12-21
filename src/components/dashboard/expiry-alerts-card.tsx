@@ -52,10 +52,10 @@ export function ExpiryAlertsCard({ alerts }: { alerts: ExpiryAlertItem[] }) {
   ];
 
   return (
-    <Card className="border-[#E5E5E5] bg-white">
-      <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="h-full border-[#E5E5E5] bg-white shadow-sm">
+      <CardHeader className="flex flex-col gap-3 pb-3">
         <div>
-          <CardTitle className="text-base font-bold text-[#111111]">
+          <CardTitle className="text-lg font-bold text-[#111111]">
             Membership Expiry Alerts
           </CardTitle>
           <p className="text-xs text-neutral-500">
@@ -63,14 +63,14 @@ export function ExpiryAlertsCard({ alerts }: { alerts: ExpiryAlertItem[] }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1">
+        <div className="flex flex-wrap gap-1 rounded-full bg-neutral-100 p-1">
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
               className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-semibold transition",
+                "rounded-full px-2.5 py-1 text-xs font-semibold transition",
                 tab === t.id
                   ? "bg-[#111111] text-white shadow-sm"
                   : "text-neutral-600 hover:text-neutral-900"

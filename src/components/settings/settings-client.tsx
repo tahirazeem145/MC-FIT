@@ -219,10 +219,10 @@ export function SettingsClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
+        <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
           Gym Settings &amp; Trainers
         </h1>
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-[#A5A5B2]">
           Owner-only configuration for gym details, UPI QR, rules, and Trainer
           accounts
         </p>

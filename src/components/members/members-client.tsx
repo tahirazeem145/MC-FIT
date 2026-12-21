@@ -145,10 +145,10 @@ export function MembersClient({
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
             Members
           </h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-[#A5A5B2]">
             Manage gym members, contact records, and membership profiles
           </p>
         </div>

@@ -21,10 +21,10 @@ test.describe("Trainer Operational Flow & Security Restrictions", () => {
     await expect(page.getByText("Total Outstanding")).toHaveCount(0);
     await expect(page.getByText("Monthly Collection Trend")).toHaveCount(0);
 
-    // 3. Verify Sidebar hides Reports & Settings
-    const sidebar = page.locator("aside");
-    await expect(sidebar.getByRole("link", { name: "Reports" })).toHaveCount(0);
-    await expect(sidebar.getByRole("link", { name: "Settings" })).toHaveCount(0);
+    // 3. Verify Top Navigation hides Reports & Settings
+    const topNav = page.locator("header nav");
+    await expect(topNav.getByRole("link", { name: "Reports" })).toHaveCount(0);
+    await expect(topNav.getByRole("link", { name: "Settings" })).toHaveCount(0);
 
     // 4. Security check: direct URL navigation to /reports & /settings redirects to /dashboard
     await page.goto("/reports");

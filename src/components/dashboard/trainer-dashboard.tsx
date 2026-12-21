@@ -32,10 +32,10 @@ export function TrainerDashboard({
       {/* Operational Header + Quick Actions */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-            Trainer Desk — {trainerName}
+          <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
+            Trainer Desk — <span className="text-[#FF6A00]">{trainerName}</span>
           </h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-[#A5A5B2]">
             Daily gym operations, member renewals, and front-desk collections
           </p>
         </div>

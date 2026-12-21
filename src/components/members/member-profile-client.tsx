@@ -67,14 +67,14 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
           </Link>
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
+              <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
                 {member.full_name}
               </h1>
               {member.is_archived ? (
                 <Badge variant="secondary">Archived</Badge>
               ) : null}
             </div>
-            <p className="text-sm text-neutral-500">
+            <p className="text-sm text-[#A5A5B2]">
               Joined {formatDisplayDate(member.joining_date)}
             </p>
           </div>
