@@ -22,8 +22,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { MemberFormDialog } from "@/components/members/member-form-dialog";
+import { CompleteRegistrationDialog } from "@/components/members/complete-registration-dialog";
 import { toggleArchiveMemberAction } from "@/lib/members/actions";
 import type { MemberListRow } from "@/lib/members/queries";
+import type { UpiSettingsInfo } from "@/lib/payments/queries";
+import type { MembershipPlan } from "@/types/database";
 import { formatDisplayDate, formatINR } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +37,9 @@ interface MembersClientProps {
   pageSize: number;
   initialSearch: string;
   initialTab: "active" | "archived";
+  plans: MembershipPlan[];
+  upiSettings: UpiSettingsInfo;
+  isOwner: boolean;
 }
 
 export function MembersClient({
@@ -43,6 +49,9 @@ export function MembersClient({
   pageSize,
   initialSearch,
   initialTab,
+  plans,
+  upiSettings,
+  isOwner,
 }: MembersClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -422,8 +431,14 @@ export function MembersClient({
         </Card>
       )}
 
-      {/* Add Member Dialog */}
-      <MemberFormDialog open={addOpen} onOpenChange={setAddOpen} />
+      {/* Complete Member Registration Dialog (Member + Membership + Payment) */}
+      <CompleteRegistrationDialog
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        plans={plans}
+        upiSettings={upiSettings}
+        isOwner={isOwner}
+      />
 
       {/* Edit Member Dialog */}
       <MemberFormDialog

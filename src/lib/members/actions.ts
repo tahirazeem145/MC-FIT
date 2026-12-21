@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/auth/get-current-user";
-import { memberFormSchema, type MemberFormValues } from "@/lib/members/schemas";
+import {
+  memberFormSchema,
+  registerCompleteMemberSchema,
+  type MemberFormValues,
+  type RegisterCompleteMemberValues,
+} from "@/lib/members/schemas";
+import { USER_ROLES } from "@/lib/constants";
 
 export interface MemberActionResult {
   error?: string;
@@ -145,4 +151,89 @@ export async function toggleArchiveMemberAction(
   revalidatePath("/dashboard");
 
   return { memberId };
+}
+
+export interface CompleteRegistrationResult {
+  error?: string;
+  memberId?: string;
+  membershipId?: string | null;
+  paymentId?: string | null;
+  billId?: string | null;
+  billNumber?: string | null;
+  duplicate?: boolean;
+}
+
+export async function registerCompleteMemberAction(
+  values: RegisterCompleteMemberValues
+): Promise<CompleteRegistrationResult> {
+  const staff = await requireStaff();
+  const parsed = registerCompleteMemberSchema.safeParse(values);
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid registration details",
+    };
+  }
+
+  const v = parsed.data;
+  const supabase = await createClient();
+  const isOwner = staff.role === USER_ROLES.OWNER;
+
+  const { data, error } = await supabase.rpc("register_member_complete", {
+    p_full_name: v.full_name,
+    p_phone: v.phone,
+    p_email: v.email || null,
+    p_gender: v.gender && v.gender !== "none" ? v.gender : null,
+    p_joining_date: v.joining_date,
+    p_notes: v.notes || null,
+    p_plan_id: v.assign_membership && v.plan_id ? v.plan_id : null,
+    p_start_date: v.assign_membership && v.start_date ? v.start_date : null,
+    p_end_date: v.assign_membership && v.end_date ? v.end_date : null,
+    p_fee_override:
+      v.assign_membership && isOwner && v.fee_override !== undefined
+        ? v.fee_override
+        : null,
+    p_amount_paid: v.assign_membership ? v.amount_paid : 0,
+    p_payment_method: v.payment_method,
+    p_transaction_ref: v.transaction_ref || null,
+    p_idempotency_key: v.idempotency_key,
+  });
+
+  if (error) {
+    if (
+      error.code === "23505" ||
+      error.message.toLowerCase().includes("duplicate") ||
+      error.message.toLowerCase().includes("unique")
+    ) {
+      return {
+        error: "A member with this phone number is already registered.",
+      };
+    }
+    return { error: error.message || "Failed to complete registration." };
+  }
+
+  const result = data as {
+    member_id: string;
+    membership_id?: string | null;
+    payment_id?: string | null;
+    bill_id?: string | null;
+    bill_number?: string | null;
+    duplicate?: boolean;
+  };
+
+  revalidatePath("/members");
+  revalidatePath(`/members/${result.member_id}`);
+  revalidatePath("/memberships");
+  revalidatePath("/payments");
+  revalidatePath("/dashboard");
+  revalidatePath("/reports");
+
+  return {
+    memberId: result.member_id,
+    membershipId: result.membership_id ?? null,
+    paymentId: result.payment_id ?? null,
+    billId: result.bill_id ?? null,
+    billNumber: result.bill_number ?? null,
+    duplicate: result.duplicate ?? false,
+  };
 }

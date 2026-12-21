@@ -139,7 +139,11 @@ export function CollectPaymentDialog({
               <Label>Member &amp; Membership</Label>
               <Select value={membershipId} onValueChange={handleSelectMembership}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select pending membership..." />
+                  <SelectValue placeholder="Select pending membership...">
+                    {selected
+                      ? `${selected.member_name} (${selected.plan_name}) – Due ${formatINR(selected.outstanding_amount)}`
+                      : undefined}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {pendingBalances.map((p) => (

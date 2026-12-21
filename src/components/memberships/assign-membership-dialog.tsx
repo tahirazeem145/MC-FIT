@@ -167,12 +167,16 @@ export function AssignMembershipDialog({
             <Label>Member</Label>
             <Select value={memberId} onValueChange={handleMemberChange}>
               <SelectTrigger>
-                <SelectValue placeholder="Select a member..." />
+                <SelectValue placeholder="Select a member...">
+                  {selectedMember
+                    ? `${selectedMember.full_name} – ${selectedMember.phone}`
+                    : undefined}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {members.map((m) => (
                   <SelectItem key={m.id} value={m.id}>
-                    {m.full_name} ({m.phone})
+                    {m.full_name} – {m.phone}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -197,12 +201,16 @@ export function AssignMembershipDialog({
             <Label>Membership Plan</Label>
             <Select value={planId} onValueChange={handlePlanChange}>
               <SelectTrigger>
-                <SelectValue placeholder="Select a plan..." />
+                <SelectValue placeholder="Select a plan...">
+                  {selectedPlan
+                    ? `${selectedPlan.name} – ${formatINR(selectedPlan.price)}`
+                    : undefined}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {activePlans.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.name} — {formatINR(p.price)}
+                    {p.name} – {formatINR(p.price)}
                   </SelectItem>
                 ))}
               </SelectContent>

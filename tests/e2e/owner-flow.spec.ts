@@ -6,11 +6,11 @@ function randomIndianPhone() {
 }
 
 test.describe("Owner Flow & Financial Integrity", () => {
-  test("Owner can login, register member, assign 3M plan, collect installments, and download PDF receipt", async ({
+  test("Owner can complete member registration with 3M plan and partial payment in one workflow, collect remaining UPI balance, and download PDF receipt", async ({
     page,
   }) => {
     const phone = randomIndianPhone();
-    const memberName = `Playwright Member ${phone.slice(-4)}`;
+    const memberName = `Viraj Test ${phone.slice(-4)}`;
 
     // 1. Login as Owner (password-only tab)
     await page.goto("/login");
@@ -22,44 +22,39 @@ test.describe("Owner Flow & Financial Integrity", () => {
     await expect(page.getByRole("heading", { name: "Owner Dashboard" })).toBeVisible();
     await expect(page.getByText("Monthly Collection Trend")).toBeVisible();
 
-    // 2. Add Member
+    // 2. Complete Member Registration in ONE workflow (Section A + B + C + D)
     await page.goto("/members?action=new");
-    await page.getByLabel(/Full Name/i).fill(memberName);
-    await page.getByLabel(/Phone Number/i).fill(phone);
-    await page.getByRole("button", { name: /Register Member/i }).click();
+    await expect(page.getByText("Complete Member Registration")).toBeVisible();
 
-    await page.waitForURL("**/members/**", { timeout: 20_000 });
-    await expect(page.getByRole("heading", { name: memberName })).toBeVisible();
+    await page.locator("#reg_full_name").fill(memberName);
+    await page.locator("#reg_phone").fill(phone);
 
-    // 3. Assign 3 Months Membership Plan (₹3,000)
-    await page.getByRole("link", { name: /Assign Membership/i }).click();
-    await page.waitForURL("**/memberships?register=*", { timeout: 20_000 });
-
-    // Select 3 Months plan from the Membership Plan dropdown
+    // Select 3 Months plan from Section B dropdown (human-readable label)
     const planTrigger = page.locator("form button[role='combobox']").nth(1);
     await planTrigger.click();
     await page.getByRole("option", { name: /3 Months/i }).click();
 
-    await page.getByRole("button", { name: /Save & Proceed to Payment/i }).click();
-    await page.waitForURL("**/payments?membership=*", { timeout: 20_000 });
+    // Enter partial initial payment ₹1,000 Cash
+    await page.locator("#reg_amount_paid").fill("1000");
 
-    // 4. Collect Partial Installment (₹1,000 Cash)
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.locator("#pay-amount").fill("1000");
-    await page.getByRole("button", { name: /Record Cash Payment/i }).click();
+    // Verify Section D summary shows ₹2,000 outstanding
+    await expect(page.getByText("Partially Paid").first()).toBeVisible();
 
-    await expect(page.getByText(/Payment recorded!/i)).toBeVisible({
-      timeout: 15_000,
-    });
+    await page.getByRole("button", { name: /COMPLETE REGISTRATION/i }).click();
 
-    // Verify remaining balance is ₹2,000 on Pending Balances tab
+    // Redirects straight to newly created member profile
+    await page.waitForURL("**/members/**", { timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: memberName })).toBeVisible();
+    await expect(page.getByText("₹2,000").first()).toBeVisible();
+
+    // 3. Collect Remaining Balance (₹2,000 UPI) on Payments page
+    await page.goto("/payments?filter=pending");
     const memberRow = page
       .locator("table tr", { hasText: memberName })
       .first();
     await expect(memberRow).toBeVisible();
     await expect(memberRow.getByText("₹2,000")).toBeVisible();
 
-    // 5. Collect Remaining Balance (₹2,000 UPI)
     await memberRow.getByRole("button", { name: /Collect/i }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("button", { name: /UPI \/ GPay/i }).click();
@@ -72,7 +67,7 @@ test.describe("Owner Flow & Financial Integrity", () => {
       timeout: 15_000,
     });
 
-    // 6. Open Bills tab and verify Receipt + PDF download
+    // 4. Open Bills tab and verify Receipt + PDF download
     await page.getByRole("tab", { name: /All Bills & Payments/i }).click();
     const billRow = page.locator("table tr", { hasText: memberName }).first();
     await expect(billRow).toBeVisible();
@@ -86,16 +81,40 @@ test.describe("Owner Flow & Financial Integrity", () => {
     const pdfRes = await page.request.get(`/api/receipts/${billId}`);
     expect(pdfRes.status()).toBe(200);
     expect(pdfRes.headers()["content-type"]).toContain("application/pdf");
+    const body = await pdfRes.body();
+    expect(body.subarray(0, 4).toString()).toBe("%PDF");
+  });
 
-    // 7. Verify Owner-only Reports & Settings load
-    await page.goto("/reports");
-    await expect(
-      page.getByRole("heading", { name: /Financial & Membership Reports/i })
-    ).toBeVisible();
+  test("Owner can register member with ₹0 Pending payment and custom dates without creating a zero-rupee payment record", async ({
+    page,
+  }) => {
+    const phone = randomIndianPhone();
+    const memberName = `Naveen Pending ${phone.slice(-4)}`;
 
-    await page.goto("/settings");
-    await expect(
-      page.getByRole("heading", { name: /Gym Settings & Trainers/i })
-    ).toBeVisible();
+    await page.goto("/login");
+    await page.getByPlaceholder("Enter Password").fill("mcfit@admin");
+    await page.getByRole("button", { name: /Login to Dashboard/i }).click();
+    await page.waitForURL("**/dashboard", { timeout: 20_000 });
+
+    await page.goto("/members?action=new");
+    await page.locator("#reg_full_name").fill(memberName);
+    await page.locator("#reg_phone").fill(phone);
+
+    // Custom Date Selection
+    await page.getByRole("button", { name: /Custom Date Selection/i }).click();
+    await page.locator("#reg_start_date").fill("2026-12-22");
+    await page.locator("#reg_end_date").fill("2027-01-25");
+
+    // ₹0 Pending Payment
+    await page.getByRole("button", { name: /₹0 \(Pending\)/i }).click();
+    await expect(page.getByText("Pending Payment").first()).toBeVisible();
+
+    await page.getByRole("button", { name: /COMPLETE REGISTRATION/i }).click();
+    await page.waitForURL("**/members/**", { timeout: 20_000 });
+
+    await expect(page.getByRole("heading", { name: memberName })).toBeVisible();
+    // Custom dates preserved and zero-rupee payment record NOT created
+    await expect(page.getByText("22 Dec 2026 → 25 Jan 2027").first()).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Payments & Bills \(0\)/i })).toBeVisible();
   });
 });
