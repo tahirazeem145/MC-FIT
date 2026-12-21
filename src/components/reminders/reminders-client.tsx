@@ -84,20 +84,20 @@ export function RemindersClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
           WhatsApp Reminders
         </h1>
-        <p className="text-sm text-[#A5A5B2]">
+        <p className="text-sm text-[#94A3B8]">
           Send expiry and pending payment reminders via WhatsApp and track
           communication history
         </p>
       </div>
 
       {/* Honest status banner */}
-      <div className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-xs text-neutral-600 shadow-xs">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B00]" />
+      <div className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-[#11131C]/95 p-4 text-xs text-[#94A3B8] shadow-xs">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F97316]" />
         <div>
-          <p className="font-semibold text-[#111111]">
+          <p className="font-semibold text-[#F8FAFC]">
             Manual WhatsApp Click-to-Chat Active · Automated Cloud API:{" "}
             {autoRemindersEnabled ? "Queuing Enabled" : "Off"}
           </p>
@@ -121,7 +121,7 @@ export function RemindersClient({
         </TabsList>
 
         <TabsContent value="send" className="mt-4 space-y-4">
-          <div className="flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1 sm:w-fit">
+          <div className="flex flex-wrap gap-1 rounded-lg bg-[#161923] p-1 sm:w-fit">
             {[
               { id: "all", label: `All (${candidates.length})` },
               {
@@ -148,8 +148,8 @@ export function RemindersClient({
                 className={cn(
                   "rounded-md px-3 py-1.5 text-xs font-semibold transition",
                   filter === opt.id
-                    ? "bg-[#111111] text-white shadow-xs"
-                    : "text-neutral-600 hover:text-neutral-900"
+                    ? "bg-[#161923] text-white shadow-xs"
+                    : "text-[#94A3B8] hover:text-[#F8FAFC]"
                 )}
               >
                 {opt.label}
@@ -164,9 +164,9 @@ export function RemindersClient({
               description="No members match this reminder category right now."
             />
           ) : (
-            <Card className="border-[#E5E5E5] bg-white shadow-xs">
+            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
               <CardContent className="p-0">
-                <div className="divide-y divide-[#E5E5E5]">
+                <div className="divide-y divide-[#262B3D]">
                   {filtered.map((item) => (
                     <div
                       key={`${item.membership_id}-${item.reminder_type}`}
@@ -174,20 +174,20 @@ export function RemindersClient({
                     >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-semibold text-[#111111]">
+                          <p className="font-semibold text-[#F8FAFC]">
                             {item.member_name}
                           </p>
-                          <span className="text-xs text-neutral-500">
+                          <span className="text-xs text-[#94A3B8]">
                             {item.member_phone}
                           </span>
                           <Badge
                             className={cn(
                               "text-[10px]",
                               item.category === "expired"
-                                ? "bg-red-100 text-[#DC2626] hover:bg-red-100"
+                                ? "bg-[#E11D48]/15 text-[#E11D48] hover:bg-[#E11D48]/15"
                                 : item.category === "expiring"
-                                  ? "bg-amber-100 text-amber-800 hover:bg-amber-100"
-                                  : "bg-orange-100 text-[#FF6B00] hover:bg-orange-100"
+                                  ? "bg-[#F59E0B]/15 text-[#FCD34D] hover:bg-[#F59E0B]/15"
+                                  : "bg-orange-100 text-[#F97316] hover:bg-orange-100"
                             )}
                           >
                             {item.category === "payment_due"
@@ -197,7 +197,7 @@ export function RemindersClient({
                                 : `Expires ${formatDisplayDate(item.end_date)}`}
                           </Badge>
                         </div>
-                        <p className="line-clamp-2 text-xs text-neutral-600">
+                        <p className="line-clamp-2 text-xs text-[#94A3B8]">
                           {item.default_message}
                         </p>
                       </div>
@@ -226,18 +226,18 @@ export function RemindersClient({
               description="Sent or queued reminders will be logged here."
             />
           ) : (
-            <Card className="border-[#E5E5E5] bg-white shadow-xs">
+            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
               <CardContent className="p-0">
                 {/* Mobile Card List */}
-                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                <div className="divide-y divide-[#262B3D] md:hidden">
                   {history.map((h) => (
                     <div key={h.id} className="space-y-2 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-semibold text-[#111111]">
+                          <p className="font-semibold text-[#F8FAFC]">
                             {h.member_name}
                           </p>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-[#94A3B8]">
                             {h.member_phone} · {h.reminder_type.replace("_", " ")}
                           </p>
                         </div>
@@ -245,10 +245,10 @@ export function RemindersClient({
                           {h.delivery_status}
                         </Badge>
                       </div>
-                      <p className="line-clamp-2 text-xs text-neutral-600">
+                      <p className="line-clamp-2 text-xs text-[#94A3B8]">
                         {h.message_body}
                       </p>
-                      <p className="text-[11px] text-neutral-400">
+                      <p className="text-[11px] text-[#94A3B8]">
                         {h.sent_by_name} · {formatDisplayDate(h.sent_at)}
                       </p>
                     </div>
@@ -259,7 +259,7 @@ export function RemindersClient({
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
+                      <tr className="border-b border-[#262B3D] bg-[#161923]/60 text-xs uppercase text-[#94A3B8]">
                         <th className="px-5 py-3.5 font-semibold">Member</th>
                         <th className="px-5 py-3.5 font-semibold">Type</th>
                         <th className="px-5 py-3.5 font-semibold">Message</th>
@@ -267,26 +267,26 @@ export function RemindersClient({
                         <th className="px-5 py-3.5 font-semibold">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E5E5E5]">
+                    <tbody className="divide-y divide-[#262B3D]">
                       {history.map((h) => (
-                        <tr key={h.id} className="hover:bg-neutral-50/70">
+                        <tr key={h.id} className="hover:bg-[#161923]">
                           <td className="px-5 py-3.5">
-                            <p className="font-semibold text-[#111111]">
+                            <p className="font-semibold text-[#F8FAFC]">
                               {h.member_name}
                             </p>
-                            <p className="text-xs text-neutral-500">
+                            <p className="text-xs text-[#94A3B8]">
                               {h.member_phone}
                             </p>
                           </td>
-                          <td className="px-5 py-3.5 text-xs capitalize text-neutral-700">
+                          <td className="px-5 py-3.5 text-xs capitalize text-[#E0E7FF]">
                             {h.reminder_type.replace("_", " ")}
                           </td>
-                          <td className="max-w-xs truncate px-5 py-3.5 text-xs text-neutral-600">
+                          <td className="max-w-xs truncate px-5 py-3.5 text-xs text-[#94A3B8]">
                             {h.message_body}
                           </td>
-                          <td className="px-5 py-3.5 text-xs text-neutral-600">
+                          <td className="px-5 py-3.5 text-xs text-[#94A3B8]">
                             {h.sent_by_name}
-                            <p className="text-[11px] text-neutral-400">
+                            <p className="text-[11px] text-[#94A3B8]">
                               {formatDisplayDate(h.sent_at)}
                             </p>
                           </td>

@@ -74,10 +74,10 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
             Financial &amp; Membership Reports
           </h1>
-          <p className="text-sm text-[#A5A5B2]">
+          <p className="text-sm text-[#94A3B8]">
             Owner-only revenue breakdown, renewals, and plan statistics
           </p>
         </div>
@@ -93,7 +93,7 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
       </div>
 
       {/* Date Filters */}
-      <Card className="border-[#E5E5E5] bg-white shadow-xs">
+      <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
         <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">
             <Button
@@ -119,7 +119,7 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
               onChange={(e) => setFromDate(e.target.value)}
               className="w-full sm:w-auto"
             />
-            <span className="hidden text-xs text-neutral-500 sm:inline">to</span>
+            <span className="hidden text-xs text-[#94A3B8] sm:inline">to</span>
             <Input
               type="date"
               value={toDate}
@@ -129,7 +129,7 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
             <Button
               size="sm"
               onClick={() => applyRange(fromDate, toDate)}
-              className="h-10 bg-[#FF6B00] text-white hover:bg-[#e05e00] sm:h-9"
+              className="h-10 bg-[#F97316] text-white hover:bg-[#EA580C] sm:h-9"
             >
               Apply
             </Button>
@@ -195,7 +195,7 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
 
       {/* Plan Breakdown + Transactions */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="border-[#E5E5E5] bg-white shadow-xs">
+        <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
           <CardHeader>
             <CardTitle className="text-base font-bold">
               Plan Statistics (In Range)
@@ -203,25 +203,25 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
           </CardHeader>
           <CardContent>
             {planStats.length === 0 ? (
-              <p className="text-sm text-neutral-500">
+              <p className="text-sm text-[#94A3B8]">
                 No memberships created in this date range.
               </p>
             ) : (
-              <div className="divide-y divide-[#E5E5E5]">
+              <div className="divide-y divide-[#262B3D]">
                 {planStats.map((ps) => (
                   <div
                     key={ps.planName}
                     className="flex items-center justify-between py-3 text-sm"
                   >
                     <div>
-                      <p className="font-semibold text-[#111111]">
+                      <p className="font-semibold text-[#F8FAFC]">
                         {ps.planName}
                       </p>
-                      <p className="text-xs text-neutral-500">
+                      <p className="text-xs text-[#94A3B8]">
                         {ps.count} registration(s)
                       </p>
                     </div>
-                    <p className="font-bold tabular-nums text-[#FF6B00]">
+                    <p className="font-bold tabular-nums text-[#F97316]">
                       {formatINR(ps.revenue)}
                     </p>
                   </div>
@@ -231,7 +231,7 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E5E5] bg-white shadow-xs lg:col-span-2">
+        <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-base font-bold">
               Transactions ({transactions.length})
@@ -239,28 +239,28 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
           </CardHeader>
           <CardContent className="p-0">
             {transactions.length === 0 ? (
-              <p className="px-6 pb-6 text-sm text-neutral-500">
+              <p className="px-6 pb-6 text-sm text-[#94A3B8]">
                 No payments recorded in this date range.
               </p>
             ) : (
               <>
-                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                <div className="divide-y divide-[#262B3D] md:hidden">
                   {transactions.map((t) => (
                     <div key={t.id} className="space-y-1.5 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-mono text-xs font-bold text-[#111111]">
+                          <p className="font-mono text-xs font-bold text-[#F8FAFC]">
                             {t.billNumber}
                           </p>
-                          <p className="font-semibold text-[#111111]">
+                          <p className="font-semibold text-[#F8FAFC]">
                             {t.memberName}
                           </p>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-[#94A3B8]">
                             {t.planName} · {formatDisplayDate(t.date)}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="font-bold tabular-nums text-[#16A34A]">
+                          <p className="font-bold tabular-nums text-[#10B981]">
                             {formatINR(t.amount)}
                           </p>
                           <Badge variant="secondary" className="mt-1 uppercase">
@@ -274,7 +274,7 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
                 <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
+                    <tr className="border-b border-[#262B3D] bg-[#161923]/60 text-xs uppercase text-[#94A3B8]">
                       <th className="px-5 py-3 font-semibold">Bill #</th>
                       <th className="px-5 py-3 font-semibold">Member</th>
                       <th className="px-5 py-3 font-semibold">Date</th>
@@ -284,7 +284,7 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E5E5]">
+                  <tbody className="divide-y divide-[#262B3D]">
                     {transactions.map((t) => (
                       <tr key={t.id}>
                         <td className="px-5 py-3 font-mono text-xs font-semibold">
@@ -292,11 +292,11 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
                         </td>
                         <td className="px-5 py-3">
                           <p className="font-medium">{t.memberName}</p>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-[#94A3B8]">
                             {t.planName} · {t.collectedBy}
                           </p>
                         </td>
-                        <td className="px-5 py-3 text-xs text-neutral-600">
+                        <td className="px-5 py-3 text-xs text-[#94A3B8]">
                           {formatDisplayDate(t.date)}
                         </td>
                         <td className="px-5 py-3">
@@ -304,7 +304,7 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
                             {t.method}
                           </Badge>
                         </td>
-                        <td className="px-5 py-3 text-right font-bold tabular-nums text-[#16A34A]">
+                        <td className="px-5 py-3 text-right font-bold tabular-nums text-[#10B981]">
                           {formatINR(t.amount)}
                         </td>
                       </tr>

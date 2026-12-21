@@ -130,7 +130,7 @@ export function CollectPaymentDialog({
         </DialogHeader>
 
         {pendingBalances.length === 0 ? (
-          <div className="py-6 text-center text-sm text-neutral-500">
+          <div className="py-6 text-center text-sm text-[#94A3B8]">
             All active memberships are fully paid!
           </div>
         ) : (
@@ -153,22 +153,22 @@ export function CollectPaymentDialog({
             </div>
 
             {selected ? (
-              <div className="grid grid-cols-3 gap-2 rounded-lg border border-[#E5E5E5] bg-neutral-50 p-3 text-xs">
+              <div className="grid grid-cols-3 gap-2 rounded-lg border border-[#262B3D] bg-[#161923] p-3 text-xs">
                 <div>
-                  <p className="text-neutral-500">Total Fee</p>
-                  <p className="font-bold tabular-nums text-[#111111]">
+                  <p className="text-[#94A3B8]">Total Fee</p>
+                  <p className="font-bold tabular-nums text-[#F8FAFC]">
                     {formatINR(selected.fee_amount)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-neutral-500">Paid So Far</p>
-                  <p className="font-bold tabular-nums text-[#16A34A]">
+                  <p className="text-[#94A3B8]">Paid So Far</p>
+                  <p className="font-bold tabular-nums text-[#10B981]">
                     {formatINR(selected.total_paid)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-neutral-500">Remaining</p>
-                  <p className="font-bold tabular-nums text-[#DC2626]">
+                  <p className="text-[#94A3B8]">Remaining</p>
+                  <p className="font-bold tabular-nums text-[#E11D48]">
                     {formatINR(selected.outstanding_amount)}
                   </p>
                 </div>
@@ -185,7 +185,7 @@ export function CollectPaymentDialog({
                       onClick={() =>
                         setAmount(String(selected.outstanding_amount))
                       }
-                      className="text-[11px] font-semibold text-[#FF6B00] hover:underline"
+                      className="text-[11px] font-semibold text-[#F97316] hover:underline"
                     >
                       Pay Full
                     </button>
@@ -225,8 +225,8 @@ export function CollectPaymentDialog({
                   className={cn(
                     "flex items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-semibold transition",
                     paymentMethod === "cash"
-                      ? "border-[#111111] bg-[#111111] text-white"
-                      : "border-[#E5E5E5] bg-white text-neutral-700 hover:bg-neutral-50"
+                      ? "border-[#262B3D] bg-[#161923] text-white"
+                      : "border-[#262B3D] bg-[#11131C]/95 text-[#E0E7FF] hover:bg-[#161923]"
                   )}
                 >
                   <Banknote className="h-4 w-4" />
@@ -238,8 +238,8 @@ export function CollectPaymentDialog({
                   className={cn(
                     "flex items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-semibold transition",
                     paymentMethod === "upi"
-                      ? "border-[#FF6B00] bg-[#FF6B00] text-white"
-                      : "border-[#E5E5E5] bg-white text-neutral-700 hover:bg-neutral-50"
+                      ? "border-[#F97316] bg-[#F97316] text-white"
+                      : "border-[#262B3D] bg-[#11131C]/95 text-[#E0E7FF] hover:bg-[#161923]"
                   )}
                 >
                   <QrCode className="h-4 w-4" />
@@ -257,21 +257,21 @@ export function CollectPaymentDialog({
                     <img
                       src={upiSettings.upi_qr_url}
                       alt="MC FIT TRICHY UPI QR"
-                      className="h-40 w-40 rounded-lg border border-neutral-200 bg-white object-contain p-2"
+                      className="h-40 w-40 rounded-lg border border-neutral-200 bg-[#11131C]/95 object-contain p-2"
                     />
                   ) : (
-                    <div className="flex h-28 w-28 flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-white p-2 text-center text-[11px] text-neutral-500">
-                      <QrCode className="mb-1 h-6 w-6 text-neutral-400" />
+                    <div className="flex h-28 w-28 flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-[#11131C]/95 p-2 text-center text-[11px] text-[#94A3B8]">
+                      <QrCode className="mb-1 h-6 w-6 text-[#94A3B8]" />
                       QR not uploaded yet
                     </div>
                   )}
-                  <p className="mt-2 text-xs font-medium text-neutral-700">
+                  <p className="mt-2 text-xs font-medium text-[#E0E7FF]">
                     UPI ID:{" "}
                     <span className="font-mono font-bold">
                       {upiSettings.upi_id || "Configure in Owner Settings"}
                     </span>
                   </p>
-                  <p className="mt-0.5 text-[11px] text-neutral-500">
+                  <p className="mt-0.5 text-[11px] text-[#94A3B8]">
                     Verify the payment on your phone before confirming below.
                   </p>
                 </div>
@@ -302,7 +302,7 @@ export function CollectPaymentDialog({
               <Button
                 type="submit"
                 disabled={submitting}
-                className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+                className="bg-[#F97316] text-white hover:bg-[#EA580C]"
               >
                 <CheckCircle2 className="mr-1.5 h-4 w-4" />
                 {submitting

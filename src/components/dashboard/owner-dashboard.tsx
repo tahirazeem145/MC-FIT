@@ -44,22 +44,22 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
-              Owner <span className="text-[#FF6A00]">Dashboard</span>
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-3xl">
+              Owner <span className="text-[#F97316]">Dashboard</span>
             </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-[#20C997]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#20C997]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/30 bg-[#10B981]/15 px-3 py-0.5 text-xs font-semibold text-[#10B981]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
               Live Studio
             </span>
           </div>
-          <p className="mt-1 text-sm text-[#A5A5B2]">
+          <p className="mt-1 text-sm text-[#94A3B8]">
             Complete gym operations, collections, and membership overview
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <Link href="/members?action=new">
-            <Button className="h-11 w-full bg-[#FF6A00] text-white shadow-sm hover:bg-[#C65200] sm:h-9 sm:w-auto">
+            <Button className="h-10 w-full rounded-full bg-[#F97316] px-4 font-semibold text-white shadow-[0_4px_14px_rgba(249,115,22,0.35)] hover:bg-[#EA580C] sm:w-auto">
               <UserPlus className="mr-1.5 h-4 w-4" />
               Add Member
             </Button>
@@ -67,192 +67,195 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           <Link href="/payments?action=collect">
             <Button
               variant="outline"
-              className="h-11 w-full border-[#E5E5E5] bg-white text-[#111111] hover:bg-neutral-100 sm:h-9 sm:w-auto"
+              className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] px-4 font-semibold text-[#F8FAFC] hover:border-[#F97316]/50 hover:bg-[#1E2331] sm:w-auto"
             >
-              <CreditCard className="mr-1.5 h-4 w-4 text-neutral-600" />
+              <CreditCard className="mr-1.5 h-4 w-4 text-[#F97316]" />
               Collect Payment
             </Button>
           </Link>
           <Link href="/memberships?action=renew">
             <Button
               variant="outline"
-              className="h-11 w-full border-[#E5E5E5] bg-white text-[#111111] hover:bg-neutral-100 sm:h-9 sm:w-auto"
+              className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] px-4 font-semibold text-[#F8FAFC] hover:border-[#F97316]/50 hover:bg-[#1E2331] sm:w-auto"
             >
-              <RefreshCw className="mr-1.5 h-4 w-4 text-neutral-600" />
+              <RefreshCw className="mr-1.5 h-4 w-4 text-[#8B5CF6]" />
               Renew
             </Button>
           </Link>
           <Link href="/reminders">
             <Button
               variant="outline"
-              className="h-11 w-full border-[#E5E5E5] bg-white text-[#111111] hover:bg-neutral-100 sm:h-9 sm:w-auto"
+              className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] px-4 font-semibold text-[#F8FAFC] hover:border-[#F97316]/50 hover:bg-[#1E2331] sm:w-auto"
             >
-              <Bell className="mr-1.5 h-4 w-4 text-neutral-600" />
+              <Bell className="mr-1.5 h-4 w-4 text-[#10B981]" />
               Send Reminder
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* Bento Hero Row: Obsidian Revenue Anchor + 2x3 Metric Grid */}
-      <section className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+      {/* Bento Hero Row: Obsidian Revenue Anchor + 3x2 Pastel KPI Grid */}
+      <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
         {/* Obsidian Hero Revenue Card */}
         <Link href="/reports" className="block lg:col-span-5">
-          <article className="flex h-full flex-col justify-between gap-4 rounded-xl border border-[#FF6A00]/30 bg-[#111117]/90 p-6 text-[#F7F7FA] shadow-lg backdrop-blur-md transition hover:border-[#FF6A00]/60">
-            <div className="flex items-start justify-between gap-4">
+          <article className="relative flex h-full flex-col justify-between gap-5 overflow-hidden rounded-2xl border border-[#262B3D] bg-gradient-to-br from-[#161923] via-[#11131C] to-[#08090E] p-6 text-[#F8FAFC] shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition hover:border-[#F97316]/60">
+            <div className="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-[#F97316]/12 blur-2xl" />
+            <div className="relative flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#8E8E9B]">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#94A3B8]">
                   Collection This Month
                 </p>
-                <p className="mt-1.5 text-3xl font-bold tabular-nums tracking-tight text-[#F7F7FA] sm:text-4xl">
+                <p className="mt-2 text-3xl font-extrabold tabular-nums tracking-tight text-[#F8FAFC] sm:text-4xl">
                   {formatINR(stats.totalCollectionThisMonth)}
                 </p>
               </div>
-              <span className="inline-flex items-center rounded-full border border-white/10 bg-[#20202A] px-3 py-1 text-xs font-semibold text-[#FF6A00]">
+              <span className="inline-flex items-center rounded-full border border-[#F97316]/30 bg-[#F97316]/15 px-3 py-1 text-xs font-bold text-[#F97316]">
                 {monthLabel}
               </span>
             </div>
 
             {/* Cash vs UPI Split Bar */}
-            <div className="space-y-2">
-              <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#20202A]">
+            <div className="relative space-y-2.5">
+              <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#08090E] p-0.5 ring-1 ring-[#262B3D]">
                 <div
-                  className="h-full bg-[#F7F7FA] transition-all duration-500"
+                  className="h-full rounded-l-full bg-[#8B5CF6] transition-all duration-500"
                   style={{ width: `${monthTotalForSplit > 0 ? cashPct : 50}%` }}
                   title={`Cash ${formatINR(monthCash)}`}
                 />
                 <div
-                  className="h-full bg-[#FF6A00] transition-all duration-500"
+                  className="h-full rounded-r-full bg-[#F97316] transition-all duration-500"
                   style={{ width: `${monthTotalForSplit > 0 ? upiPct : 50}%` }}
                   title={`UPI / GPay ${formatINR(monthUpi)}`}
                 />
               </div>
-              <div className="flex items-center justify-between text-xs tabular-nums">
-                <span className="inline-flex items-center gap-1.5 text-[#F7F7FA]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#F7F7FA]" />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#E0E7FF]">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#8B5CF6]" />
                   Cash: {formatINR(monthCash)} ({cashPct}%)
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[#FF6A00]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#FF6A00]" />
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#FFEDD5]">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" />
                   UPI / GPay: {formatINR(monthUpi)} ({upiPct}%)
                 </span>
               </div>
             </div>
 
-            <footer className="flex items-center justify-between border-t border-[#20202A] pt-4 text-xs">
-              <span className="tabular-nums text-[#8E8E9B]">
+            <footer className="relative flex items-center justify-between border-t border-[#262B3D] pt-4 text-xs">
+              <span className="tabular-nums text-[#94A3B8]">
                 {stats.pendingPaymentsCount} pending ·{" "}
                 {formatINR(stats.totalOutstandingAmount)} outstanding
               </span>
-              <span className="font-semibold text-[#FF6A00]">
+              <span className="font-bold text-[#F97316]">
                 View Reports →
               </span>
             </footer>
           </article>
         </Link>
 
-        {/* 2x3 Clean Typographic Metric Grid */}
+        {/* 3x2 Pastel KPI Grid */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-7">
           <Link href="/members" className="block">
-            <Card className="flex h-full flex-col justify-between border-[#E5E5E5] bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#FF6A00]/50 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#E0E7FF] p-5 text-[#1E1B4B] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E1B4B]/70">
                   Total Members
                 </span>
-                <Users className="h-4 w-4 text-neutral-400" />
+                <Users className="h-4 w-4 text-[#1E1B4B]/70" />
               </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-[#111111]">
+              <p className="mt-3 text-3xl font-extrabold tabular-nums">
                 {stats.totalMembers}
               </p>
-              <span className="mt-1 text-xs text-neutral-500">
+              <span className="mt-1 text-xs font-medium text-[#1E1B4B]/70">
                 All registered
               </span>
-            </Card>
+            </div>
           </Link>
 
           <Link href="/memberships?status=active" className="block">
-            <Card className="flex h-full flex-col justify-between border-[#E5E5E5] bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#FF6A00]/50 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#D1FAE5] p-5 text-[#064E3B] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#064E3B]/75">
                   Active Members
                 </span>
-                <Verified className="h-4 w-4 text-[#16A34A]" />
+                <Verified className="h-4 w-4 text-[#064E3B]/75" />
               </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-[#16A34A]">
+              <p className="mt-3 text-3xl font-extrabold tabular-nums">
                 {stats.activeMembers}
               </p>
-              <span className="mt-1 text-xs text-[#16A34A]">
+              <span className="mt-1 text-xs font-medium text-[#064E3B]/75">
                 {stats.totalMembers > 0
                   ? `${Math.round((stats.activeMembers / stats.totalMembers) * 100)}% active`
                   : "Active plans"}
               </span>
-            </Card>
+            </div>
           </Link>
 
           <Link href="/members" className="block">
-            <Card className="flex h-full flex-col justify-between border-[#E5E5E5] bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#FF6A00]/50 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#FFEDD5] p-5 text-[#431407] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#431407]/75">
                   New This Month
                 </span>
-                <TrendingUp className="h-4 w-4 text-[#FF6A00]" />
+                <TrendingUp className="h-4 w-4 text-[#C45600]" />
               </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-[#FF6A00]">
+              <p className="mt-3 text-3xl font-extrabold tabular-nums text-[#C45600]">
                 {stats.newMembersThisMonth}
               </p>
-              <span className="mt-1 text-xs text-neutral-500">
+              <span className="mt-1 text-xs font-medium text-[#431407]/75">
                 Joined {monthLabel}
               </span>
-            </Card>
+            </div>
           </Link>
 
           <Link href="/memberships?status=expiring_soon" className="block">
-            <Card className="flex h-full flex-col justify-between border-[#E5E5E5] bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#FF6A00]/50 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#FFEDD5] p-5 text-[#431407] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#431407]/75">
                   Expiring Soon
                 </span>
-                <Clock className="h-4 w-4 text-[#F59E0B]" />
+                <Clock className="h-4 w-4 text-[#C45600]" />
               </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-[#111111]">
+              <p className="mt-3 text-3xl font-extrabold tabular-nums">
                 {stats.expiringMemberships}
               </p>
-              <span className="mt-1 text-xs text-neutral-500">Next 7 days</span>
-            </Card>
+              <span className="mt-1 text-xs font-medium text-[#431407]/75">
+                Next 7 days
+              </span>
+            </div>
           </Link>
 
           <Link href="/memberships?status=expired" className="block">
-            <Card className="flex h-full flex-col justify-between border-[#E5E5E5] bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#FF6A00]/50 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#FFE4E6] p-5 text-[#4C0519] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#4C0519]/75">
                   Expired Plans
                 </span>
-                <EventBusyIcon className="h-4 w-4 text-[#DC2626]" />
+                <EventBusyIcon className="h-4 w-4 text-[#E11D48]" />
               </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-[#111111]">
+              <p className="mt-3 text-3xl font-extrabold tabular-nums">
                 {stats.expiredMemberships}
               </p>
-              <span className="mt-1 text-xs text-neutral-500">
+              <span className="mt-1 text-xs font-medium text-[#4C0519]/75">
                 Needs renewal
               </span>
-            </Card>
+            </div>
           </Link>
 
           <Link href="/payments?filter=pending" className="block">
-            <Card className="flex h-full flex-col justify-between border-[#E5E5E5] bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#FF6A00]/50 hover:shadow-md">
+            <div className="flex h-full flex-col justify-between rounded-2xl bg-[#E0E7FF] p-5 text-[#1E1B4B] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E1B4B]/75">
                   Total Outstanding
                 </span>
-                <Wallet className="h-4 w-4 text-[#DC2626]" />
+                <Wallet className="h-4 w-4 text-[#E11D48]" />
               </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-[#111111]">
+              <p className="mt-3 text-2xl font-extrabold tabular-nums sm:text-3xl">
                 {formatINR(stats.totalOutstandingAmount)}
               </p>
-              <span className="mt-1 text-xs text-neutral-500">
+              <span className="mt-1 text-xs font-medium text-[#1E1B4B]/75">
                 {stats.pendingPaymentsCount} pending balances
               </span>
-            </Card>
+            </div>
           </Link>
         </div>
       </section>
@@ -269,14 +272,14 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
 
       {/* Recent Registrations + Recent Payments */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="border-[#E5E5E5] bg-white shadow-sm">
+        <Card className="border-[#262B3D] bg-[#11131C]/95">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-base font-bold text-[#111111]">
+            <CardTitle className="text-base font-bold text-[#F8FAFC]">
               Recent Registrations
             </CardTitle>
             <Link
               href="/members"
-              className="text-xs font-semibold text-[#FF6A00] hover:underline"
+              className="text-xs font-semibold text-[#F97316] hover:underline"
             >
               View all
             </Link>
@@ -289,28 +292,28 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
                 description="Add your first gym member to see recent registrations here."
               />
             ) : (
-              <div className="divide-y divide-[#E5E5E5]">
+              <div className="divide-y divide-[#262B3D]">
                 {recentRegistrations.map((m) => (
                   <Link
                     key={m.memberId}
                     href={`/members/${m.memberId}`}
-                    className="flex items-center justify-between py-3 hover:bg-neutral-50/70"
+                    className="flex items-center justify-between rounded-lg px-2 py-3 transition hover:bg-[#161923]"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-[#111111]">
+                      <p className="text-sm font-semibold text-[#F8FAFC]">
                         {m.fullName}
                       </p>
-                      <p className="text-xs text-neutral-500">
+                      <p className="text-xs text-[#94A3B8]">
                         {m.phone} · Joined {formatDisplayDate(m.joiningDate)}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs font-medium text-neutral-700">
+                      <p className="text-xs font-medium text-[#E0E7FF]">
                         {m.planName ?? "No plan"}
                       </p>
                       <Badge
                         variant="outline"
-                        className="mt-1 text-[10px] capitalize"
+                        className="mt-1 border-[#262B3D] bg-[#161923] text-[10px] capitalize text-[#94A3B8]"
                       >
                         {m.membershipStatus?.replace("_", " ") ?? "pending"}
                       </Badge>
@@ -322,14 +325,14 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E5E5] bg-white shadow-sm">
+        <Card className="border-[#262B3D] bg-[#11131C]/95">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-base font-bold text-[#111111]">
+            <CardTitle className="text-base font-bold text-[#F8FAFC]">
               Recent Payment Activity
             </CardTitle>
             <Link
               href="/payments"
-              className="text-xs font-semibold text-[#FF6A00] hover:underline"
+              className="text-xs font-semibold text-[#F97316] hover:underline"
             >
               View all
             </Link>
@@ -342,31 +345,31 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
                 description="Collected cash and UPI payments will appear here."
               />
             ) : (
-              <div className="divide-y divide-[#E5E5E5]">
+              <div className="divide-y divide-[#262B3D]">
                 {recentPayments.map((p) => (
                   <div
                     key={p.paymentId}
-                    className="flex items-center justify-between py-3"
+                    className="flex items-center justify-between px-2 py-3"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-[#111111]">
+                      <p className="text-sm font-semibold text-[#F8FAFC]">
                         {p.memberName}{" "}
-                        <span className="font-mono text-xs text-neutral-500">
+                        <span className="font-mono text-xs text-[#94A3B8]">
                           ({p.billNumber})
                         </span>
                       </p>
-                      <p className="text-xs text-neutral-500">
+                      <p className="text-xs text-[#94A3B8]">
                         {formatDisplayDate(p.paymentDate)} · Collected by{" "}
                         {p.collectedByName}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-bold tabular-nums text-[#16A34A]">
+                      <p className="text-sm font-bold tabular-nums text-[#10B981]">
                         {formatINR(p.amount)}
                       </p>
                       <Badge
                         variant="secondary"
-                        className="mt-0.5 text-[10px] uppercase"
+                        className="mt-0.5 border border-[#262B3D] bg-[#161923] text-[10px] uppercase text-[#94A3B8]"
                       >
                         {p.paymentMethod}
                       </Badge>

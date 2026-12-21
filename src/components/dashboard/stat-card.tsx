@@ -13,11 +13,11 @@ interface StatCardProps {
 }
 
 const TONE_STYLES = {
-  default: "bg-neutral-100 text-[#111111]",
-  orange: "bg-[#FFF3EB] text-[#FF6B00]",
-  success: "bg-emerald-50 text-[#16A34A]",
-  warning: "bg-amber-50 text-[#F59E0B]",
-  danger: "bg-red-50 text-[#DC2626]",
+  default: "border border-[#262B3D] bg-[#161923] text-[#E0E7FF]",
+  orange: "border border-[#F97316]/30 bg-[#F97316]/15 text-[#F97316]",
+  success: "border border-[#10B981]/30 bg-[#10B981]/15 text-[#10B981]",
+  warning: "border border-[#F59E0B]/30 bg-[#F59E0B]/15 text-[#F59E0B]",
+  danger: "border border-[#E11D48]/30 bg-[#E11D48]/15 text-[#E11D48]",
 };
 
 export function StatCard({
@@ -31,25 +31,25 @@ export function StatCard({
   const content = (
     <Card
       className={cn(
-        "border-[#E5E5E5] bg-white shadow-xs transition-all",
-        href && "hover:-translate-y-0.5 hover:border-[#FF6B00]/50 hover:shadow-md"
+        "border-[#262B3D] bg-[#11131C]/95 transition-all",
+        href && "hover:-translate-y-0.5 hover:border-[#F97316]/50"
       )}
     >
       <CardContent className="flex items-start justify-between p-5">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
             {title}
           </p>
-          <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-[#111111]">
+          <p className="mt-2 text-2xl font-extrabold tabular-nums tracking-tight text-[#F8FAFC]">
             {value}
           </p>
           {subtitle ? (
-            <p className="mt-1 truncate text-xs text-neutral-500">{subtitle}</p>
+            <p className="mt-1 truncate text-xs text-[#94A3B8]">{subtitle}</p>
           ) : null}
         </div>
         <div
           className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
             TONE_STYLES[tone]
           )}
         >

@@ -67,14 +67,14 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
           </Link>
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
+              <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
                 {member.full_name}
               </h1>
               {member.is_archived ? (
                 <Badge variant="secondary">Archived</Badge>
               ) : null}
             </div>
-            <p className="text-sm text-[#A5A5B2]">
+            <p className="text-sm text-[#94A3B8]">
               Joined {formatDisplayDate(member.joining_date)}
             </p>
           </div>
@@ -88,7 +88,7 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
                 : `/memberships?register=${member.id}`
             }
           >
-            <Button className="bg-[#FF6B00] text-white hover:bg-[#e05e00]">
+            <Button className="bg-[#F97316] text-white hover:bg-[#EA580C]">
               <RefreshCw className="mr-1.5 h-4 w-4" />
               {currentMembership ? "Renew Membership" : "Assign Membership"}
             </Button>
@@ -96,7 +96,7 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
 
           {summary.totalOutstanding > 0 ? (
             <Link href={`/payments?member=${member.id}`}>
-              <Button variant="outline" className="border-[#111111]">
+              <Button variant="outline" className="border-[#262B3D]">
                 <CreditCard className="mr-1.5 h-4 w-4" />
                 Collect Payment
               </Button>
@@ -113,8 +113,8 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
             onClick={() => setArchiveOpen(true)}
             className={
               member.is_archived
-                ? "text-[#16A34A]"
-                : "text-neutral-600 hover:text-[#DC2626]"
+                ? "text-[#10B981]"
+                : "text-[#94A3B8] hover:text-[#E11D48]"
             }
           >
             {member.is_archived ? (
@@ -134,15 +134,15 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
 
       {/* Top Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-[#E5E5E5] bg-white shadow-xs">
+        <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
           <CardContent className="p-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#94A3B8]">
               Current Plan
             </p>
-            <p className="mt-2 text-lg font-bold text-[#111111]">
+            <p className="mt-2 text-lg font-bold text-[#F8FAFC]">
               {currentMembership?.plan_name_snapshot ?? "No Active Plan"}
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-[#94A3B8]">
               {currentMembership
                 ? `${formatDisplayDate(currentMembership.start_date)} → ${formatDisplayDate(currentMembership.end_date)}`
                 : "Assign a membership plan"}
@@ -150,49 +150,49 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E5E5] bg-white shadow-xs">
+        <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
           <CardContent className="p-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#94A3B8]">
               Total Membership Fee
             </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-[#111111]">
+            <p className="mt-2 text-2xl font-bold tabular-nums text-[#F8FAFC]">
               {formatINR(summary.totalFees)}
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-[#94A3B8]">
               Across {memberships.length} membership(s)
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E5E5] bg-white shadow-xs">
+        <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
           <CardContent className="p-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#94A3B8]">
               Total Paid
             </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-[#16A34A]">
+            <p className="mt-2 text-2xl font-bold tabular-nums text-[#10B981]">
               {formatINR(summary.totalPaid)}
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-[#94A3B8]">
               {payments.length} transaction(s)
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E5E5] bg-white shadow-xs">
+        <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
           <CardContent className="p-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#94A3B8]">
               Outstanding Balance
             </p>
             <p
               className={`mt-2 text-2xl font-bold tabular-nums ${
                 summary.totalOutstanding > 0
-                  ? "text-[#DC2626]"
-                  : "text-[#111111]"
+                  ? "text-[#E11D48]"
+                  : "text-[#F8FAFC]"
               }`}
             >
               {formatINR(summary.totalOutstanding)}
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-[#94A3B8]">
               {summary.totalOutstanding > 0 ? "Payment due" : "All settled"}
             </p>
           </CardContent>
@@ -201,51 +201,51 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
 
       {/* Personal Details + History Tabs */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="border-[#E5E5E5] bg-white shadow-xs">
+        <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
           <CardHeader>
-            <CardTitle className="text-base font-bold text-[#111111]">
+            <CardTitle className="text-base font-bold text-[#F8FAFC]">
               Personal Details
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div className="flex items-center gap-3">
-              <Phone className="h-4 w-4 text-neutral-400" />
+              <Phone className="h-4 w-4 text-[#94A3B8]" />
               <div>
-                <p className="text-xs text-neutral-500">Phone Number</p>
-                <p className="font-medium text-[#111111]">{member.phone}</p>
+                <p className="text-xs text-[#94A3B8]">Phone Number</p>
+                <p className="font-medium text-[#F8FAFC]">{member.phone}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <Mail className="h-4 w-4 text-neutral-400" />
+              <Mail className="h-4 w-4 text-[#94A3B8]" />
               <div>
-                <p className="text-xs text-neutral-500">Email</p>
-                <p className="font-medium text-[#111111]">
+                <p className="text-xs text-[#94A3B8]">Email</p>
+                <p className="font-medium text-[#F8FAFC]">
                   {member.email ?? "Not provided"}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <Calendar className="h-4 w-4 text-neutral-400" />
+              <Calendar className="h-4 w-4 text-[#94A3B8]" />
               <div>
-                <p className="text-xs text-neutral-500">Joining Date</p>
-                <p className="font-medium text-[#111111]">
+                <p className="text-xs text-[#94A3B8]">Joining Date</p>
+                <p className="font-medium text-[#F8FAFC]">
                   {formatDisplayDate(member.joining_date)}
                 </p>
               </div>
             </div>
 
             <div>
-              <p className="text-xs text-neutral-500">Gender</p>
-              <p className="mt-0.5 font-medium capitalize text-[#111111]">
+              <p className="text-xs text-[#94A3B8]">Gender</p>
+              <p className="mt-0.5 font-medium capitalize text-[#F8FAFC]">
                 {member.gender ?? "Not specified"}
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-neutral-500">Notes</p>
-              <p className="mt-0.5 whitespace-pre-wrap text-neutral-700">
+              <p className="text-xs text-[#94A3B8]">Notes</p>
+              <p className="mt-0.5 whitespace-pre-wrap text-[#E0E7FF]">
                 {member.notes ?? "No notes added."}
               </p>
             </div>
@@ -264,7 +264,7 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
             </TabsList>
 
             <TabsContent value="memberships">
-              <Card className="border-[#E5E5E5] bg-white shadow-xs">
+              <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
                 <CardContent className="p-5">
                   {memberships.length === 0 ? (
                     <EmptyState
@@ -273,7 +273,7 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
                       description="Assign a membership plan to start tracking validity and payments."
                     />
                   ) : (
-                    <div className="divide-y divide-[#E5E5E5]">
+                    <div className="divide-y divide-[#262B3D]">
                       {memberships.map((ms) => (
                         <div
                           key={ms.id}
@@ -281,31 +281,31 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
                         >
                           <div>
                             <div className="flex items-center gap-2">
-                              <p className="font-semibold text-[#111111]">
+                              <p className="font-semibold text-[#F8FAFC]">
                                 {ms.plan_name_snapshot}
                               </p>
                               <Badge variant="outline" className="text-[10px] capitalize">
                                 {ms.membership_status.replace("_", " ")}
                               </Badge>
                             </div>
-                            <p className="text-xs text-neutral-500">
+                            <p className="text-xs text-[#94A3B8]">
                               {formatDisplayDate(ms.start_date)} →{" "}
                               {formatDisplayDate(ms.end_date)}
                             </p>
                           </div>
 
                           <div className="text-left sm:text-right">
-                            <p className="text-sm font-semibold tabular-nums text-[#111111]">
+                            <p className="text-sm font-semibold tabular-nums text-[#F8FAFC]">
                               Fee: {formatINR(ms.fee_amount)} · Paid:{" "}
                               {formatINR(ms.total_paid)}
                             </p>
-                            <p className="text-xs tabular-nums text-neutral-500">
+                            <p className="text-xs tabular-nums text-[#94A3B8]">
                               Balance:{" "}
                               <span
                                 className={
                                   ms.outstanding_amount > 0
-                                    ? "font-semibold text-[#DC2626]"
-                                    : "text-[#16A34A]"
+                                    ? "font-semibold text-[#E11D48]"
+                                    : "text-[#10B981]"
                                 }
                               >
                                 {formatINR(ms.outstanding_amount)}
@@ -321,7 +321,7 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
             </TabsContent>
 
             <TabsContent value="payments">
-              <Card className="border-[#E5E5E5] bg-white shadow-xs">
+              <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
                 <CardContent className="p-5">
                   {payments.length === 0 ? (
                     <EmptyState
@@ -330,20 +330,20 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
                       description="Installments and bills for this member will appear here."
                     />
                   ) : (
-                    <div className="divide-y divide-[#E5E5E5]">
+                    <div className="divide-y divide-[#262B3D]">
                       {payments.map((p) => (
                         <div
                           key={p.id}
                           className="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div>
-                            <p className="font-semibold text-[#111111]">
-                              <span className="font-mono text-xs text-neutral-600">
+                            <p className="font-semibold text-[#F8FAFC]">
+                              <span className="font-mono text-xs text-[#94A3B8]">
                                 {p.bill_number ?? "BILL"}
                               </span>{" "}
                               · {formatDisplayDate(p.payment_date)}
                             </p>
-                            <p className="text-xs text-neutral-500">
+                            <p className="text-xs text-[#94A3B8]">
                               Method: {p.payment_method.toUpperCase()}
                               {p.transaction_ref
                                 ? ` · Ref: ${p.transaction_ref}`
@@ -352,7 +352,7 @@ export function MemberProfileClient({ data }: { data: MemberProfileData }) {
                             </p>
                           </div>
                           <div className="text-left sm:text-right">
-                            <p className="text-sm font-bold tabular-nums text-[#16A34A]">
+                            <p className="text-sm font-bold tabular-nums text-[#10B981]">
                               {formatINR(p.amount)}
                             </p>
                           </div>

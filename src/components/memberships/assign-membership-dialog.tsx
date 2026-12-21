@@ -180,7 +180,7 @@ export function AssignMembershipDialog({
           </div>
 
           {isEarlyRenewal && selectedMember?.latest_end_date ? (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-[#F59E0B]/15 p-3 text-xs text-amber-900">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
               <span>
                 Early renewal detected: current plan ends on{" "}
@@ -235,7 +235,7 @@ export function AssignMembershipDialog({
           </div>
 
           <div className="flex items-center justify-between">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-neutral-600">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#94A3B8]">
               <Checkbox
                 checked={useCustomEndDate}
                 onCheckedChange={(checked) => {
@@ -250,7 +250,7 @@ export function AssignMembershipDialog({
             </label>
 
             {selectedPlan ? (
-              <span className="inline-flex items-center gap-1 text-xs text-neutral-500">
+              <span className="inline-flex items-center gap-1 text-xs text-[#94A3B8]">
                 <Calendar className="h-3.5 w-3.5" />
                 {formatDisplayDate(startDate)} → {formatDisplayDate(finalEndDate)}
               </span>
@@ -302,7 +302,7 @@ export function AssignMembershipDialog({
             <Button
               type="submit"
               disabled={submitting || activePlans.length === 0}
-              className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+              className="bg-[#F97316] text-white hover:bg-[#EA580C]"
             >
               {submitting ? "Saving..." : "Save & Proceed to Payment"}
             </Button>

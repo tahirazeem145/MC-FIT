@@ -91,20 +91,20 @@ export function MembershipsClient({
   function renderStatusBadge(status: MembershipRow["membership_status"]) {
     if (status === "active") {
       return (
-        <Badge className="bg-emerald-100 text-[#16A34A] hover:bg-emerald-100">
+        <Badge className="bg-[#10B981]/15 text-[#10B981] hover:bg-[#10B981]/15">
           Active
         </Badge>
       );
     }
     if (status === "expiring_soon") {
       return (
-        <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
+        <Badge className="bg-[#F59E0B]/15 text-[#FCD34D] hover:bg-[#F59E0B]/15">
           Expiring Soon
         </Badge>
       );
     }
     return (
-      <Badge className="bg-red-100 text-[#DC2626] hover:bg-red-100">
+      <Badge className="bg-[#E11D48]/15 text-[#E11D48] hover:bg-[#E11D48]/15">
         Expired
       </Badge>
     );
@@ -114,10 +114,10 @@ export function MembershipsClient({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
             Memberships &amp; Plans
           </h1>
-          <p className="text-sm text-[#A5A5B2]">
+          <p className="text-sm text-[#94A3B8]">
             Register plans, track expiry dates, and manage renewals without
             overwriting history
           </p>
@@ -125,7 +125,7 @@ export function MembershipsClient({
 
         <Button
           onClick={() => openAssignForMember("")}
-          className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+          className="bg-[#F97316] text-white hover:bg-[#EA580C]"
         >
           <Plus className="mr-1.5 h-4 w-4" />
           Assign / Renew Plan
@@ -141,10 +141,10 @@ export function MembershipsClient({
         </TabsList>
 
         <TabsContent value="memberships" className="mt-4 space-y-4">
-          <Card className="border-[#E5E5E5] bg-white shadow-xs">
+          <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
             <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative flex-1 sm:max-w-sm">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -153,7 +153,7 @@ export function MembershipsClient({
                 />
               </div>
 
-              <div className="flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1">
+              <div className="flex flex-wrap gap-1 rounded-lg bg-[#161923] p-1">
                 {[
                   { id: "all", label: "All" },
                   { id: "active", label: "Active" },
@@ -167,8 +167,8 @@ export function MembershipsClient({
                     className={cn(
                       "rounded-md px-3 py-1.5 text-xs font-semibold transition",
                       statusFilter === opt.id
-                        ? "bg-[#111111] text-white shadow-xs"
-                        : "text-neutral-600 hover:text-neutral-900"
+                        ? "bg-[#161923] text-white shadow-xs"
+                        : "text-[#94A3B8] hover:text-[#F8FAFC]"
                     )}
                   >
                     {opt.label}
@@ -185,39 +185,39 @@ export function MembershipsClient({
               description="Assign a membership plan to a member or adjust your filters."
             />
           ) : (
-            <Card className="border-[#E5E5E5] bg-white shadow-xs">
+            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
               <CardContent className="p-0">
                 {/* Mobile Card List */}
-                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                <div className="divide-y divide-[#262B3D] md:hidden">
                   {filtered.map((ms) => (
                     <div key={ms.id} className="space-y-3 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <Link
                             href={`/members/${ms.member_id}`}
-                            className="text-base font-semibold text-[#111111]"
+                            className="text-base font-semibold text-[#F8FAFC]"
                           >
                             {ms.member_name}
                           </Link>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-[#94A3B8]">
                             {ms.member_phone} · {ms.plan_name_snapshot}
                           </p>
                         </div>
                         {renderStatusBadge(ms.membership_status)}
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-neutral-600">
+                      <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                         <span>
                           {formatDisplayDate(ms.start_date)} →{" "}
                           {formatDisplayDate(ms.end_date)}
                         </span>
                         <span className="font-semibold tabular-nums">
                           {ms.outstanding_amount > 0 ? (
-                            <span className="text-[#DC2626]">
+                            <span className="text-[#E11D48]">
                               {formatINR(ms.outstanding_amount)} due
                             </span>
                           ) : (
-                            <span className="text-[#16A34A]">Paid</span>
+                            <span className="text-[#10B981]">Paid</span>
                           )}
                         </span>
                       </div>
@@ -240,7 +240,7 @@ export function MembershipsClient({
                         <Button
                           variant="outline"
                           onClick={() => openAssignForMember(ms.member_id)}
-                          className="h-11 flex-1 text-xs font-semibold text-[#FF6B00]"
+                          className="h-11 flex-1 text-xs font-semibold text-[#F97316]"
                         >
                           <RefreshCw className="mr-1.5 h-4 w-4" />
                           Renew
@@ -254,7 +254,7 @@ export function MembershipsClient({
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
+                      <tr className="border-b border-[#262B3D] bg-[#161923]/60 text-xs uppercase text-[#94A3B8]">
                         <th className="px-5 py-3.5 font-semibold">Member</th>
                         <th className="px-5 py-3.5 font-semibold">Plan</th>
                         <th className="px-5 py-3.5 font-semibold">Validity</th>
@@ -265,31 +265,31 @@ export function MembershipsClient({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E5E5E5]">
+                    <tbody className="divide-y divide-[#262B3D]">
                       {filtered.map((ms) => (
-                        <tr key={ms.id} className="hover:bg-neutral-50/70">
+                        <tr key={ms.id} className="hover:bg-[#161923]">
                           <td className="px-5 py-3.5">
                             <Link
                               href={`/members/${ms.member_id}`}
-                              className="font-semibold text-[#111111] hover:text-[#FF6B00]"
+                              className="font-semibold text-[#F8FAFC] hover:text-[#F97316]"
                             >
                               {ms.member_name}
                             </Link>
-                            <p className="text-xs text-neutral-500">
+                            <p className="text-xs text-[#94A3B8]">
                               {ms.member_phone}
                             </p>
                           </td>
                           <td className="px-5 py-3.5">
-                            <p className="font-medium text-neutral-800">
+                            <p className="font-medium text-[#F8FAFC]">
                               {ms.plan_name_snapshot}
                             </p>
                             {ms.renewed_from_id ? (
-                              <span className="text-[11px] text-[#FF6B00]">
+                              <span className="text-[11px] text-[#F97316]">
                                 Renewal
                               </span>
                             ) : null}
                           </td>
-                          <td className="px-5 py-3.5 text-xs text-neutral-700">
+                          <td className="px-5 py-3.5 text-xs text-[#E0E7FF]">
                             {formatDisplayDate(ms.start_date)} →{" "}
                             {formatDisplayDate(ms.end_date)}
                           </td>
@@ -298,11 +298,11 @@ export function MembershipsClient({
                           </td>
                           <td className="px-5 py-3.5 tabular-nums">
                             {ms.outstanding_amount > 0 ? (
-                              <span className="font-semibold text-[#DC2626]">
+                              <span className="font-semibold text-[#E11D48]">
                                 {formatINR(ms.outstanding_amount)} due
                               </span>
                             ) : (
-                              <span className="font-medium text-[#16A34A]">
+                              <span className="font-medium text-[#10B981]">
                                 Paid
                               </span>
                             )}
@@ -325,7 +325,7 @@ export function MembershipsClient({
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => openAssignForMember(ms.member_id)}
-                                className="text-xs text-[#FF6B00] hover:text-[#e05e00]"
+                                className="text-xs text-[#F97316] hover:text-[#e05e00]"
                               >
                                 <RefreshCw className="mr-1 h-3.5 w-3.5" />
                                 Renew
@@ -350,7 +350,7 @@ export function MembershipsClient({
                   setEditingPlan(null);
                   setPlanDialogOpen(true);
                 }}
-                className="bg-[#111111] text-white hover:bg-neutral-800"
+                className="bg-[#161923] text-white hover:bg-neutral-800"
               >
                 <Plus className="mr-1.5 h-4 w-4" />
                 Create Plan
@@ -363,45 +363,45 @@ export function MembershipsClient({
               <Card
                 key={plan.id}
                 className={cn(
-                  "border-[#E5E5E5] bg-white shadow-xs",
+                  "border-[#262B3D] bg-[#11131C]/95 shadow-xs",
                   !plan.is_active && "opacity-65"
                 )}
               >
                 <CardContent className="flex flex-col justify-between gap-4 p-5">
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-base font-bold text-[#111111]">
+                      <h3 className="text-base font-bold text-[#F8FAFC]">
                         {plan.name}
                       </h3>
                       <Badge
                         variant={plan.is_active ? "default" : "secondary"}
                         className={
                           plan.is_active
-                            ? "bg-emerald-100 text-[#16A34A] hover:bg-emerald-100"
+                            ? "bg-[#10B981]/15 text-[#10B981] hover:bg-[#10B981]/15"
                             : ""
                         }
                       >
                         {plan.is_active ? "Active" : "Inactive"}
                       </Badge>
                     </div>
-                    <p className="mt-2 text-2xl font-bold tabular-nums text-[#FF6B00]">
+                    <p className="mt-2 text-2xl font-bold tabular-nums text-[#F97316]">
                       {formatINR(plan.price)}
                     </p>
-                    <p className="mt-1 text-xs text-neutral-500">
+                    <p className="mt-1 text-xs text-[#94A3B8]">
                       Duration:{" "}
                       {plan.duration_months
                         ? `${plan.duration_months} Month(s)`
                         : `${plan.duration_days} Day(s)`}
                     </p>
                     {plan.description ? (
-                      <p className="mt-2 text-xs text-neutral-600">
+                      <p className="mt-2 text-xs text-[#94A3B8]">
                         {plan.description}
                       </p>
                     ) : null}
                   </div>
 
                   {isOwner ? (
-                    <div className="flex gap-2 border-t border-[#E5E5E5] pt-3">
+                    <div className="flex gap-2 border-t border-[#262B3D] pt-3">
                       <Button
                         variant="outline"
                         size="sm"

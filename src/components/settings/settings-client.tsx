@@ -219,10 +219,10 @@ export function SettingsClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
           Gym Settings &amp; Trainers
         </h1>
-        <p className="text-sm text-[#A5A5B2]">
+        <p className="text-sm text-[#94A3B8]">
           Owner-only configuration for gym details, UPI QR, rules, and Trainer
           accounts
         </p>
@@ -240,10 +240,10 @@ export function SettingsClient({
 
         <TabsContent value="gym" className="mt-4 space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <Card className="border-[#E5E5E5] bg-white shadow-xs lg:col-span-2">
+            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs lg:col-span-2">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base font-bold">
-                  <Building2 className="h-4 w-4 text-[#FF6B00]" />
+                  <Building2 className="h-4 w-4 text-[#F97316]" />
                   Gym Information &amp; UPI ID
                 </CardTitle>
               </CardHeader>
@@ -303,7 +303,7 @@ export function SettingsClient({
                   <Button
                     type="submit"
                     disabled={savingSettings}
-                    className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+                    className="bg-[#F97316] text-white hover:bg-[#EA580C]"
                   >
                     <Save className="mr-1.5 h-4 w-4" />
                     {savingSettings ? "Saving..." : "Save Gym Settings"}
@@ -313,10 +313,10 @@ export function SettingsClient({
             </Card>
 
             {/* Logo & UPI QR Upload */}
-            <Card className="border-[#E5E5E5] bg-white shadow-xs">
+            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base font-bold">
-                  <QrCode className="h-4 w-4 text-[#FF6B00]" />
+                  <QrCode className="h-4 w-4 text-[#F97316]" />
                   Logo &amp; UPI QR Code
                 </CardTitle>
               </CardHeader>
@@ -331,7 +331,7 @@ export function SettingsClient({
                       className="h-16 w-16 rounded-lg border border-neutral-200 object-contain p-1"
                     />
                   ) : null}
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E5E5E5] px-3 py-2 text-xs font-semibold hover:bg-neutral-50">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#262B3D] px-3 py-2 text-xs font-semibold hover:bg-[#161923]">
                     <Upload className="h-3.5 w-3.5" />
                     {uploadingAsset === "logo"
                       ? "Uploading..."
@@ -345,7 +345,7 @@ export function SettingsClient({
                   </label>
                 </div>
 
-                <div className="space-y-2 border-t border-[#E5E5E5] pt-4">
+                <div className="space-y-2 border-t border-[#262B3D] pt-4">
                   <Label>UPI QR Code (PNG/JPG, max 2MB)</Label>
                   {settings.upi_qr_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -355,7 +355,7 @@ export function SettingsClient({
                       className="h-36 w-36 rounded-lg border border-neutral-200 object-contain p-1"
                     />
                   ) : null}
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E5E5E5] px-3 py-2 text-xs font-semibold hover:bg-neutral-50">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#262B3D] px-3 py-2 text-xs font-semibold hover:bg-[#161923]">
                     <Upload className="h-3.5 w-3.5" />
                     {uploadingAsset === "upi_qr"
                       ? "Uploading..."
@@ -374,7 +374,7 @@ export function SettingsClient({
         </TabsContent>
 
         <TabsContent value="rules" className="mt-4">
-          <Card className="max-w-xl border-[#E5E5E5] bg-white shadow-xs">
+          <Card className="max-w-xl border-[#262B3D] bg-[#11131C]/95 shadow-xs">
             <CardHeader>
               <CardTitle className="text-base font-bold">
                 Membership &amp; Reminder Preferences
@@ -424,7 +424,7 @@ export function SettingsClient({
                 <Button
                   type="submit"
                   disabled={savingSettings}
-                  className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+                  className="bg-[#F97316] text-white hover:bg-[#EA580C]"
                 >
                   <Save className="mr-1.5 h-4 w-4" />
                   {savingSettings ? "Saving..." : "Save Rules"}
@@ -436,41 +436,41 @@ export function SettingsClient({
 
         <TabsContent value="trainers" className="mt-4 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-neutral-500">
+            <p className="text-sm text-[#94A3B8]">
               Trainers sign in using their Name and registered Password.
             </p>
             <Button
               onClick={() => setTrainerOpen(true)}
-              className="h-11 bg-[#FF6B00] text-white hover:bg-[#e05e00] sm:h-9"
+              className="h-11 bg-[#F97316] text-white hover:bg-[#EA580C] sm:h-9"
             >
               <Plus className="mr-1.5 h-4 w-4" />
               Create Trainer
             </Button>
           </div>
 
-          <Card className="border-[#E5E5E5] bg-white shadow-xs">
+          <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
             <CardContent className="p-0">
               {/* Mobile Card List */}
-              <div className="divide-y divide-[#E5E5E5] md:hidden">
+              <div className="divide-y divide-[#262B3D] md:hidden">
                 {trainers.map((t) => (
                   <div key={t.id} className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-semibold text-[#111111]">
+                        <p className="font-semibold text-[#F8FAFC]">
                           {t.full_name}
                         </p>
-                        <p className="text-xs text-neutral-500">
+                        <p className="text-xs text-[#94A3B8]">
                           {t.phone ?? "—"} · {t.email}
                         </p>
-                        <p className="text-[11px] text-neutral-400">
+                        <p className="text-[11px] text-[#94A3B8]">
                           Added {formatDisplayDate(t.created_at)}
                         </p>
                       </div>
                       <Badge
                         className={
                           t.is_active
-                            ? "bg-emerald-100 text-[#16A34A] hover:bg-emerald-100"
-                            : "bg-neutral-200 text-neutral-600 hover:bg-neutral-200"
+                            ? "bg-[#10B981]/15 text-[#10B981] hover:bg-[#10B981]/15"
+                            : "bg-neutral-200 text-[#94A3B8] hover:bg-neutral-200"
                         }
                       >
                         {t.is_active ? "Active" : "Deactivated"}
@@ -492,7 +492,7 @@ export function SettingsClient({
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
+                    <tr className="border-b border-[#262B3D] bg-[#161923]/60 text-xs uppercase text-[#94A3B8]">
                       <th className="px-5 py-3.5 font-semibold">Trainer</th>
                       <th className="px-5 py-3.5 font-semibold">Contact</th>
                       <th className="px-5 py-3.5 font-semibold">Created</th>
@@ -502,30 +502,30 @@ export function SettingsClient({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E5E5]">
+                  <tbody className="divide-y divide-[#262B3D]">
                     {trainers.map((t) => (
                       <tr key={t.id}>
                         <td className="px-5 py-3.5">
-                          <p className="font-semibold text-[#111111]">
+                          <p className="font-semibold text-[#F8FAFC]">
                             {t.full_name}
                           </p>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-[#94A3B8]">
                             Login Name: {t.full_name}
                           </p>
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-neutral-600">
+                        <td className="px-5 py-3.5 text-xs text-[#94A3B8]">
                           <p>{t.phone ?? "—"}</p>
                           <p>{t.email}</p>
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-neutral-600">
+                        <td className="px-5 py-3.5 text-xs text-[#94A3B8]">
                           {formatDisplayDate(t.created_at)}
                         </td>
                         <td className="px-5 py-3.5">
                           <Badge
                             className={
                               t.is_active
-                                ? "bg-emerald-100 text-[#16A34A] hover:bg-emerald-100"
-                                : "bg-neutral-200 text-neutral-600 hover:bg-neutral-200"
+                                ? "bg-[#10B981]/15 text-[#10B981] hover:bg-[#10B981]/15"
+                                : "bg-neutral-200 text-[#94A3B8] hover:bg-neutral-200"
                             }
                           >
                             {t.is_active ? "Active" : "Deactivated"}
@@ -551,10 +551,10 @@ export function SettingsClient({
         </TabsContent>
 
         <TabsContent value="account" className="mt-4">
-          <Card className="max-w-md border-[#E5E5E5] bg-white shadow-xs">
+          <Card className="max-w-md border-[#262B3D] bg-[#11131C]/95 shadow-xs">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base font-bold">
-                <KeyRound className="h-4 w-4 text-[#FF6B00]" />
+                <KeyRound className="h-4 w-4 text-[#F97316]" />
                 Owner Password ({owner.email})
               </CardTitle>
             </CardHeader>
@@ -587,7 +587,7 @@ export function SettingsClient({
                 <Button
                   type="submit"
                   disabled={updatingPassword}
-                  className="bg-[#111111] text-white hover:bg-neutral-800"
+                  className="bg-[#161923] text-white hover:bg-neutral-800"
                 >
                   {updatingPassword ? "Updating..." : "Update Owner Password"}
                 </Button>
@@ -602,7 +602,7 @@ export function SettingsClient({
         <DialogContent className="sm:max-w-[460px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-[#FF6B00]" />
+              <Users className="h-4 w-4 text-[#F97316]" />
               Create Trainer Account
             </DialogTitle>
             <DialogDescription>
@@ -672,7 +672,7 @@ export function SettingsClient({
               <Button
                 type="submit"
                 disabled={creatingTrainer}
-                className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+                className="bg-[#F97316] text-white hover:bg-[#EA580C]"
               >
                 {creatingTrainer ? "Creating..." : "Create Trainer"}
               </Button>

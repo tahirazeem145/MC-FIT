@@ -29,7 +29,7 @@ for (const vp of VIEWPORTS) {
         page.getByRole("button", { name: "Open menu" })
       ).toBeVisible();
     } else {
-      await expect(page.locator("header nav")).toBeVisible();
+      await expect(page.locator("aside nav")).toBeVisible();
     }
   });
 }

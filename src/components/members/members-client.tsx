@@ -114,27 +114,27 @@ export function MembersClient({
   function renderStatusBadge(status: MemberListRow["membership_status"]) {
     if (!status) {
       return (
-        <Badge variant="outline" className="text-xs text-neutral-500">
+        <Badge variant="outline" className="text-xs text-[#94A3B8]">
           No Plan
         </Badge>
       );
     }
     if (status === "active") {
       return (
-        <Badge className="bg-emerald-100 text-[#16A34A] hover:bg-emerald-100">
+        <Badge className="bg-[#10B981]/15 text-[#10B981] hover:bg-[#10B981]/15">
           Active
         </Badge>
       );
     }
     if (status === "expiring_soon") {
       return (
-        <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
+        <Badge className="bg-[#F59E0B]/15 text-[#FCD34D] hover:bg-[#F59E0B]/15">
           Expiring Soon
         </Badge>
       );
     }
     return (
-      <Badge className="bg-red-100 text-[#DC2626] hover:bg-red-100">
+      <Badge className="bg-[#E11D48]/15 text-[#E11D48] hover:bg-[#E11D48]/15">
         Expired
       </Badge>
     );
@@ -145,17 +145,17 @@ export function MembersClient({
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
             Members
           </h1>
-          <p className="text-sm text-[#A5A5B2]">
+          <p className="text-sm text-[#94A3B8]">
             Manage gym members, contact records, and membership profiles
           </p>
         </div>
 
         <Button
           onClick={() => setAddOpen(true)}
-          className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+          className="bg-[#F97316] text-white hover:bg-[#EA580C]"
         >
           <UserPlus className="mr-1.5 h-4 w-4" />
           Add Member
@@ -163,10 +163,10 @@ export function MembersClient({
       </div>
 
       {/* Filters & Search */}
-      <Card className="border-[#E5E5E5] bg-white shadow-xs">
+      <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1 sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -175,15 +175,15 @@ export function MembersClient({
             />
           </div>
 
-          <div className="flex items-center rounded-lg bg-neutral-100 p-1">
+          <div className="flex items-center rounded-lg bg-[#161923] p-1">
             <button
               type="button"
               onClick={() => updateUrl({ tab: "active", page: 1 })}
               className={cn(
                 "rounded-md px-3 py-1.5 text-xs font-semibold transition",
                 initialTab === "active"
-                  ? "bg-[#111111] text-white shadow-xs"
-                  : "text-neutral-600 hover:text-neutral-900"
+                  ? "bg-[#161923] text-white shadow-xs"
+                  : "text-[#94A3B8] hover:text-[#F8FAFC]"
               )}
             >
               Active Members
@@ -194,8 +194,8 @@ export function MembersClient({
               className={cn(
                 "rounded-md px-3 py-1.5 text-xs font-semibold transition",
                 initialTab === "archived"
-                  ? "bg-[#111111] text-white shadow-xs"
-                  : "text-neutral-600 hover:text-neutral-900"
+                  ? "bg-[#161923] text-white shadow-xs"
+                  : "text-[#94A3B8] hover:text-[#F8FAFC]"
               )}
             >
               Archived
@@ -224,7 +224,7 @@ export function MembersClient({
             initialTab === "active" && !initialSearch ? (
               <Button
                 onClick={() => setAddOpen(true)}
-                className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+                className="bg-[#F97316] text-white hover:bg-[#EA580C]"
               >
                 <UserPlus className="mr-1.5 h-4 w-4" />
                 Add Member
@@ -233,13 +233,13 @@ export function MembersClient({
           }
         />
       ) : (
-        <Card className="border-[#E5E5E5] bg-white shadow-xs">
+        <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
           <CardContent className="p-0">
             {/* Desktop Table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
+                  <tr className="border-b border-[#262B3D] bg-[#161923]/60 text-xs uppercase text-[#94A3B8]">
                     <th className="px-5 py-3.5 font-semibold">Member</th>
                     <th className="px-5 py-3.5 font-semibold">Joining Date</th>
                     <th className="px-5 py-3.5 font-semibold">Current Plan</th>
@@ -250,25 +250,25 @@ export function MembersClient({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E5E5]">
+                <tbody className="divide-y divide-[#262B3D]">
                   {members.map((m) => (
-                    <tr key={m.id} className="hover:bg-neutral-50/70">
+                    <tr key={m.id} className="hover:bg-[#161923]">
                       <td className="px-5 py-3.5">
                         <Link
                           href={`/members/${m.id}`}
-                          className="font-semibold text-[#111111] hover:text-[#FF6B00]"
+                          className="font-semibold text-[#F8FAFC] hover:text-[#F97316]"
                         >
                           {m.full_name}
                         </Link>
-                        <p className="text-xs text-neutral-500">{m.phone}</p>
+                        <p className="text-xs text-[#94A3B8]">{m.phone}</p>
                       </td>
-                      <td className="px-5 py-3.5 text-neutral-700">
+                      <td className="px-5 py-3.5 text-[#E0E7FF]">
                         {formatDisplayDate(m.joining_date)}
                       </td>
-                      <td className="px-5 py-3.5 text-neutral-700">
+                      <td className="px-5 py-3.5 text-[#E0E7FF]">
                         {m.latest_plan_name ?? "—"}
                         {m.latest_end_date ? (
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-[#94A3B8]">
                             Ends {formatDisplayDate(m.latest_end_date)}
                           </p>
                         ) : null}
@@ -278,11 +278,11 @@ export function MembersClient({
                       </td>
                       <td className="px-5 py-3.5 font-semibold tabular-nums">
                         {m.outstanding_amount > 0 ? (
-                          <span className="text-[#DC2626]">
+                          <span className="text-[#E11D48]">
                             {formatINR(m.outstanding_amount)}
                           </span>
                         ) : (
-                          <span className="text-neutral-500">₹0</span>
+                          <span className="text-[#94A3B8]">₹0</span>
                         )}
                       </td>
                       <td className="px-5 py-3.5 text-right">
@@ -313,8 +313,8 @@ export function MembersClient({
                             onClick={() => setArchiveTarget(m)}
                             className={
                               m.is_archived
-                                ? "text-[#16A34A]"
-                                : "text-neutral-500 hover:text-[#DC2626]"
+                                ? "text-[#10B981]"
+                                : "text-[#94A3B8] hover:text-[#E11D48]"
                             }
                           >
                             {m.is_archived ? (
@@ -332,33 +332,33 @@ export function MembersClient({
             </div>
 
             {/* Mobile Card List */}
-            <div className="divide-y divide-[#E5E5E5] md:hidden">
+            <div className="divide-y divide-[#262B3D] md:hidden">
               {members.map((m) => (
                 <div key={m.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <Link
                         href={`/members/${m.id}`}
-                        className="text-base font-semibold text-[#111111]"
+                        className="text-base font-semibold text-[#F8FAFC]"
                       >
                         {m.full_name}
                       </Link>
-                      <p className="text-xs text-neutral-500">
+                      <p className="text-xs text-[#94A3B8]">
                         {m.phone} · Joined {formatDisplayDate(m.joining_date)}
                       </p>
                     </div>
                     {renderStatusBadge(m.membership_status)}
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-neutral-600">
+                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                     <span>Plan: {m.latest_plan_name ?? "None"}</span>
                     <span className="font-semibold tabular-nums">
                       Due:{" "}
                       <span
                         className={
                           m.outstanding_amount > 0
-                            ? "text-[#DC2626]"
-                            : "text-neutral-700"
+                            ? "text-[#E11D48]"
+                            : "text-[#E0E7FF]"
                         }
                       >
                         {formatINR(m.outstanding_amount)}
@@ -392,7 +392,7 @@ export function MembersClient({
             </div>
 
             {/* Pagination Footer */}
-            <div className="flex items-center justify-between border-t border-[#E5E5E5] px-5 py-3 text-xs text-neutral-500">
+            <div className="flex items-center justify-between border-t border-[#262B3D] px-5 py-3 text-xs text-[#94A3B8]">
               <span>
                 Showing {(page - 1) * pageSize + 1}–
                 {Math.min(page * pageSize, totalCount)} of {totalCount}

@@ -177,7 +177,7 @@ export function PlanFormDialog({
             <Button
               type="submit"
               disabled={submitting}
-              className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+              className="bg-[#F97316] text-white hover:bg-[#EA580C]"
             >
               {submitting
                 ? "Saving..."

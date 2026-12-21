@@ -32,36 +32,45 @@ export function TrainerDashboard({
       {/* Operational Header + Quick Actions */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
-            Trainer Desk — <span className="text-[#FF6A00]">{trainerName}</span>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-3xl">
+            Trainer Desk — <span className="text-[#F97316]">{trainerName}</span>
           </h1>
-          <p className="text-sm text-[#A5A5B2]">
+          <p className="mt-1 text-sm text-[#94A3B8]">
             Daily gym operations, member renewals, and front-desk collections
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <Link href="/members?action=new">
-            <Button className="h-11 w-full bg-[#FF6B00] text-white hover:bg-[#e05e00] sm:h-9 sm:w-auto">
+            <Button className="h-10 w-full rounded-full bg-[#F97316] px-4 font-semibold text-white shadow-[0_4px_14px_rgba(249,115,22,0.35)] hover:bg-[#EA580C] sm:w-auto">
               <UserPlus className="mr-1.5 h-4 w-4" />
               Add Member
             </Button>
           </Link>
           <Link href="/payments?action=collect">
-            <Button variant="outline" className="h-11 w-full border-[#111111] text-[#111111] sm:h-9 sm:w-auto">
-              <CreditCard className="mr-1.5 h-4 w-4" />
+            <Button
+              variant="outline"
+              className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] px-4 font-semibold text-[#F8FAFC] hover:border-[#F97316]/50 hover:bg-[#1E2331] sm:w-auto"
+            >
+              <CreditCard className="mr-1.5 h-4 w-4 text-[#F97316]" />
               Collect Payment
             </Button>
           </Link>
           <Link href="/memberships?action=renew">
-            <Button variant="outline" className="h-11 w-full sm:h-9 sm:w-auto">
-              <RefreshCw className="mr-1.5 h-4 w-4" />
+            <Button
+              variant="outline"
+              className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] px-4 font-semibold text-[#F8FAFC] hover:border-[#F97316]/50 hover:bg-[#1E2331] sm:w-auto"
+            >
+              <RefreshCw className="mr-1.5 h-4 w-4 text-[#8B5CF6]" />
               Renew
             </Button>
           </Link>
           <Link href="/reminders">
-            <Button variant="outline" className="h-11 w-full sm:h-9 sm:w-auto">
-              <Bell className="mr-1.5 h-4 w-4" />
+            <Button
+              variant="outline"
+              className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] px-4 font-semibold text-[#F8FAFC] hover:border-[#F97316]/50 hover:bg-[#1E2331] sm:w-auto"
+            >
+              <Bell className="mr-1.5 h-4 w-4 text-[#10B981]" />
               Send Reminder
             </Button>
           </Link>
@@ -120,14 +129,14 @@ export function TrainerDashboard({
 
       {/* Recent Registrations + Payments Collected by This Trainer */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="border-[#E5E5E5] bg-white">
+        <Card className="border-[#262B3D] bg-[#11131C]/95">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-base font-bold text-[#111111]">
+            <CardTitle className="text-base font-bold text-[#F8FAFC]">
               Recent Member Registrations
             </CardTitle>
             <Link
               href="/members"
-              className="text-xs font-semibold text-[#FF6B00] hover:underline"
+              className="text-xs font-semibold text-[#F97316] hover:underline"
             >
               View all
             </Link>
@@ -140,26 +149,29 @@ export function TrainerDashboard({
                 description="New gym members will appear here."
               />
             ) : (
-              <div className="divide-y divide-[#E5E5E5]">
+              <div className="divide-y divide-[#262B3D]">
                 {recentRegistrations.map((m) => (
                   <Link
                     key={m.memberId}
                     href={`/members/${m.memberId}`}
-                    className="flex items-center justify-between py-3 hover:bg-neutral-50/70"
+                    className="flex items-center justify-between rounded-lg px-2 py-3 transition hover:bg-[#161923]"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-[#111111]">
+                      <p className="text-sm font-semibold text-[#F8FAFC]">
                         {m.fullName}
                       </p>
-                      <p className="text-xs text-neutral-500">
+                      <p className="text-xs text-[#94A3B8]">
                         {m.phone} · Joined {formatDisplayDate(m.joiningDate)}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs font-medium text-neutral-700">
+                      <p className="text-xs font-medium text-[#E0E7FF]">
                         {m.planName ?? "No plan"}
                       </p>
-                      <Badge variant="outline" className="mt-1 text-[10px] capitalize">
+                      <Badge
+                        variant="outline"
+                        className="mt-1 border-[#262B3D] bg-[#161923] text-[10px] capitalize text-[#94A3B8]"
+                      >
                         {m.membershipStatus?.replace("_", " ") ?? "pending"}
                       </Badge>
                     </div>
@@ -170,14 +182,14 @@ export function TrainerDashboard({
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E5E5] bg-white">
+        <Card className="border-[#262B3D] bg-[#11131C]/95">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-base font-bold text-[#111111]">
+            <CardTitle className="text-base font-bold text-[#F8FAFC]">
               Your Recent Collections
             </CardTitle>
             <Link
               href="/payments"
-              className="text-xs font-semibold text-[#FF6B00] hover:underline"
+              className="text-xs font-semibold text-[#F97316] hover:underline"
             >
               Collect payment
             </Link>
@@ -190,30 +202,30 @@ export function TrainerDashboard({
                 description="Individual payments you collect will appear here."
               />
             ) : (
-              <div className="divide-y divide-[#E5E5E5]">
+              <div className="divide-y divide-[#262B3D]">
                 {myRecentPayments.map((p) => (
                   <div
                     key={p.paymentId}
-                    className="flex items-center justify-between py-3"
+                    className="flex items-center justify-between px-2 py-3"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-[#111111]">
+                      <p className="text-sm font-semibold text-[#F8FAFC]">
                         {p.memberName}{" "}
-                        <span className="font-mono text-xs text-neutral-500">
+                        <span className="font-mono text-xs text-[#94A3B8]">
                           ({p.billNumber})
                         </span>
                       </p>
-                      <p className="text-xs text-neutral-500">
+                      <p className="text-xs text-[#94A3B8]">
                         {formatDisplayDate(p.paymentDate)}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-bold text-[#16A34A]">
+                      <p className="text-sm font-bold text-[#10B981]">
                         {formatINR(p.amount)}
                       </p>
                       <Badge
                         variant="secondary"
-                        className="mt-0.5 text-[10px] uppercase"
+                        className="mt-0.5 border border-[#262B3D] bg-[#161923] text-[10px] uppercase text-[#94A3B8]"
                       >
                         {p.paymentMethod}
                       </Badge>

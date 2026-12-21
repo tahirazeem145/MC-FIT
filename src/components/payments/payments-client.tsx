@@ -87,20 +87,20 @@ export function PaymentsClient({
   function renderPaymentStatus(status: PendingBalanceItem["payment_status"]) {
     if (status === "overdue") {
       return (
-        <Badge className="bg-red-100 text-[#DC2626] hover:bg-red-100">
+        <Badge className="bg-[#E11D48]/15 text-[#E11D48] hover:bg-[#E11D48]/15">
           Overdue
         </Badge>
       );
     }
     if (status === "partially_paid") {
       return (
-        <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
+        <Badge className="bg-[#F59E0B]/15 text-[#FCD34D] hover:bg-[#F59E0B]/15">
           Partially Paid
         </Badge>
       );
     }
     return (
-      <Badge variant="outline" className="text-neutral-600">
+      <Badge variant="outline" className="text-[#94A3B8]">
         Pending
       </Badge>
     );
@@ -115,10 +115,10 @@ export function PaymentsClient({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F7F7FA] sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
             Payments &amp; Bills
           </h1>
-          <p className="text-sm text-[#A5A5B2]">
+          <p className="text-sm text-[#94A3B8]">
             Collect full or partial installments via Cash or UPI and generate
             unique bills
           </p>
@@ -127,7 +127,7 @@ export function PaymentsClient({
         <Button
           onClick={() => openCollectFor("")}
           disabled={pendingBalances.length === 0}
-          className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+          className="bg-[#F97316] text-white hover:bg-[#EA580C]"
         >
           <Plus className="mr-1.5 h-4 w-4" />
           Collect Payment
@@ -135,10 +135,10 @@ export function PaymentsClient({
       </div>
 
       {/* Search Bar */}
-      <Card className="border-[#E5E5E5] bg-white shadow-xs">
+      <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
         <CardContent className="p-4">
           <div className="relative sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -168,40 +168,40 @@ export function PaymentsClient({
               description="All active memberships are fully paid."
             />
           ) : (
-            <Card className="border-[#E5E5E5] bg-white shadow-xs">
+            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
               <CardContent className="p-0">
                 {/* Mobile Card List */}
-                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                <div className="divide-y divide-[#262B3D] md:hidden">
                   {filteredPending.map((item) => (
                     <div key={item.membership_id} className="space-y-3 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <Link
                             href={`/members/${item.member_id}`}
-                            className="text-base font-semibold text-[#111111]"
+                            className="text-base font-semibold text-[#F8FAFC]"
                           >
                             {item.member_name}
                           </Link>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-[#94A3B8]">
                             {item.member_phone} · {item.plan_name}
                           </p>
                         </div>
                         {renderPaymentStatus(item.payment_status)}
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-neutral-600">
+                      <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                         <span>
                           Paid {formatINR(item.total_paid)} /{" "}
                           {formatINR(item.fee_amount)}
                         </span>
-                        <span className="text-sm font-bold tabular-nums text-[#DC2626]">
+                        <span className="text-sm font-bold tabular-nums text-[#E11D48]">
                           Due {formatINR(item.outstanding_amount)}
                         </span>
                       </div>
 
                       <Button
                         onClick={() => openCollectFor(item.membership_id)}
-                        className="h-11 w-full bg-[#FF6B00] text-sm font-semibold text-white hover:bg-[#e05e00]"
+                        className="h-11 w-full bg-[#F97316] text-sm font-semibold text-white hover:bg-[#EA580C]"
                       >
                         <CreditCard className="mr-2 h-4 w-4" />
                         Collect Payment
@@ -214,7 +214,7 @@ export function PaymentsClient({
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
+                      <tr className="border-b border-[#262B3D] bg-[#161923]/60 text-xs uppercase text-[#94A3B8]">
                         <th className="px-5 py-3.5 font-semibold">Member</th>
                         <th className="px-5 py-3.5 font-semibold">Plan</th>
                         <th className="px-5 py-3.5 font-semibold">
@@ -227,36 +227,36 @@ export function PaymentsClient({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E5E5E5]">
+                    <tbody className="divide-y divide-[#262B3D]">
                       {filteredPending.map((item) => (
                         <tr
                           key={item.membership_id}
-                          className="hover:bg-neutral-50/70"
+                          className="hover:bg-[#161923]"
                         >
                           <td className="px-5 py-3.5">
                             <Link
                               href={`/members/${item.member_id}`}
-                              className="font-semibold text-[#111111] hover:text-[#FF6B00]"
+                              className="font-semibold text-[#F8FAFC] hover:text-[#F97316]"
                             >
                               {item.member_name}
                             </Link>
-                            <p className="text-xs text-neutral-500">
+                            <p className="text-xs text-[#94A3B8]">
                               {item.member_phone}
                             </p>
                           </td>
-                          <td className="px-5 py-3.5 text-neutral-700">
+                          <td className="px-5 py-3.5 text-[#E0E7FF]">
                             {item.plan_name}
-                            <p className="text-xs text-neutral-500">
+                            <p className="text-xs text-[#94A3B8]">
                               {formatDisplayDate(item.start_date)} →{" "}
                               {formatDisplayDate(item.end_date)}
                             </p>
                           </td>
-                          <td className="px-5 py-3.5 text-xs tabular-nums text-neutral-700">
+                          <td className="px-5 py-3.5 text-xs tabular-nums text-[#E0E7FF]">
                             Fee: {formatINR(item.fee_amount)}
                             <br />
                             Paid: {formatINR(item.total_paid)}
                           </td>
-                          <td className="px-5 py-3.5 font-bold tabular-nums text-[#DC2626]">
+                          <td className="px-5 py-3.5 font-bold tabular-nums text-[#E11D48]">
                             {formatINR(item.outstanding_amount)}
                           </td>
                           <td className="px-5 py-3.5">
@@ -268,7 +268,7 @@ export function PaymentsClient({
                               onClick={() =>
                                 openCollectFor(item.membership_id)
                               }
-                              className="bg-[#FF6B00] text-white hover:bg-[#e05e00]"
+                              className="bg-[#F97316] text-white hover:bg-[#EA580C]"
                             >
                               <CreditCard className="mr-1.5 h-3.5 w-3.5" />
                               Collect
@@ -292,29 +292,29 @@ export function PaymentsClient({
               description="Bills will appear here automatically after payments are collected."
             />
           ) : (
-            <Card className="border-[#E5E5E5] bg-white shadow-xs">
+            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
               <CardContent className="p-0">
                 {/* Mobile Card List */}
-                <div className="divide-y divide-[#E5E5E5] md:hidden">
+                <div className="divide-y divide-[#262B3D] md:hidden">
                   {filteredPayments.map((p) => (
                     <div key={p.payment_id} className="space-y-3 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-mono text-xs font-bold text-[#111111]">
+                          <p className="font-mono text-xs font-bold text-[#F8FAFC]">
                             {p.bill_number}
                           </p>
                           <Link
                             href={`/members/${p.member_id}`}
-                            className="text-base font-semibold text-[#111111]"
+                            className="text-base font-semibold text-[#F8FAFC]"
                           >
                             {p.member_name}
                           </Link>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-[#94A3B8]">
                             {p.plan_name} · {formatDisplayDate(p.payment_date)}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-base font-bold tabular-nums text-[#16A34A]">
+                          <p className="text-base font-bold tabular-nums text-[#10B981]">
                             {formatINR(p.amount)}
                           </p>
                           <Badge variant="secondary" className="mt-1 uppercase">
@@ -342,7 +342,7 @@ export function PaymentsClient({
                           <Button
                             variant="outline"
                             onClick={() => setAdjustTarget(p)}
-                            className="h-11 px-4 text-xs text-[#DC2626]"
+                            className="h-11 px-4 text-xs text-[#E11D48]"
                           >
                             <RotateCcw className="mr-1.5 h-4 w-4" />
                             Adjust
@@ -357,7 +357,7 @@ export function PaymentsClient({
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#E5E5E5] bg-neutral-50/60 text-xs uppercase text-neutral-500">
+                      <tr className="border-b border-[#262B3D] bg-[#161923]/60 text-xs uppercase text-[#94A3B8]">
                         <th className="px-5 py-3.5 font-semibold">Bill #</th>
                         <th className="px-5 py-3.5 font-semibold">Member</th>
                         <th className="px-5 py-3.5 font-semibold">Date</th>
@@ -371,27 +371,27 @@ export function PaymentsClient({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E5E5E5]">
+                    <tbody className="divide-y divide-[#262B3D]">
                       {filteredPayments.map((p) => (
                         <tr
                           key={p.payment_id}
-                          className="hover:bg-neutral-50/70"
+                          className="hover:bg-[#161923]"
                         >
-                          <td className="px-5 py-3.5 font-mono text-xs font-semibold text-[#111111]">
+                          <td className="px-5 py-3.5 font-mono text-xs font-semibold text-[#F8FAFC]">
                             {p.bill_number}
                           </td>
                           <td className="px-5 py-3.5">
                             <Link
                               href={`/members/${p.member_id}`}
-                              className="font-semibold text-[#111111] hover:text-[#FF6B00]"
+                              className="font-semibold text-[#F8FAFC] hover:text-[#F97316]"
                             >
                               {p.member_name}
                             </Link>
-                            <p className="text-xs text-neutral-500">
+                            <p className="text-xs text-[#94A3B8]">
                               {p.plan_name}
                             </p>
                           </td>
-                          <td className="px-5 py-3.5 text-neutral-700">
+                          <td className="px-5 py-3.5 text-[#E0E7FF]">
                             {formatDisplayDate(p.payment_date)}
                           </td>
                           <td className="px-5 py-3.5">
@@ -399,15 +399,15 @@ export function PaymentsClient({
                               {p.payment_method}
                             </Badge>
                             {p.transaction_ref ? (
-                              <p className="mt-0.5 font-mono text-[10px] text-neutral-500">
+                              <p className="mt-0.5 font-mono text-[10px] text-[#94A3B8]">
                                 {p.transaction_ref}
                               </p>
                             ) : null}
                           </td>
-                          <td className="px-5 py-3.5 font-bold tabular-nums text-[#16A34A]">
+                          <td className="px-5 py-3.5 font-bold tabular-nums text-[#10B981]">
                             {formatINR(p.amount)}
                           </td>
-                          <td className="px-5 py-3.5 text-xs text-neutral-600">
+                          <td className="px-5 py-3.5 text-xs text-[#94A3B8]">
                             {p.collected_by_name}
                           </td>
                           <td className="px-5 py-3.5 text-right">
@@ -426,7 +426,7 @@ export function PaymentsClient({
                                   size="icon"
                                   title="Refund / Adjust"
                                   onClick={() => setAdjustTarget(p)}
-                                  className="text-neutral-500 hover:text-[#DC2626]"
+                                  className="text-[#94A3B8] hover:text-[#E11D48]"
                                 >
                                   <RotateCcw className="h-4 w-4" />
                                 </Button>
