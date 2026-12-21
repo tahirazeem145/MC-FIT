@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Download,
-  Dumbbell,
   MessageCircle,
   Printer,
 } from "lucide-react";
@@ -90,12 +89,15 @@ export function ReceiptViewClient({
                 <img
                   src={data.gym_logo_url}
                   alt={data.gym_name}
-                  className="h-12 w-12 rounded-lg object-contain"
+                  className="h-12 w-16 rounded-lg object-contain"
                 />
               ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#111111] text-[#FF6B00]">
-                  <Dumbbell className="h-6 w-6" />
-                </div>
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src="/images/mcfit-logo.jpg"
+                  alt={data.gym_name}
+                  className="h-12 w-16 rounded-lg object-contain"
+                />
               )}
               <div>
                 <h1 className="text-xl font-extrabold tracking-tight text-[#111111]">

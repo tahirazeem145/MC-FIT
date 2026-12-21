@@ -7,7 +7,6 @@ import {
   BarChart3,
   Bell,
   CreditCard,
-  Dumbbell,
   IdCard,
   LayoutDashboard,
   LogOut,
@@ -138,9 +137,12 @@ export function AppShell({
         <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Brand */}
           <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FF6A00] text-white shadow-sm">
-              <Dumbbell className="h-5 w-5" />
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/mcfit-logo.jpg"
+              alt="MC FIT TRICHY"
+              className="h-9 w-12 rounded-lg object-cover shadow-sm"
+            />
             <div>
               <p className="text-sm font-extrabold leading-none tracking-tight text-[#F7F7FA]">
                 MC FIT <span className="text-[#FF6A00]">TRICHY</span>
@@ -232,9 +234,12 @@ export function AppShell({
               >
                 <div className="flex h-full flex-col">
                   <div className="flex items-center gap-3 border-b border-[#20202A] px-5 py-5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FF6A00] text-white">
-                      <Dumbbell className="h-5 w-5" />
-                    </div>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/mcfit-logo.jpg"
+                      alt="MC FIT TRICHY"
+                      className="h-9 w-12 rounded-lg object-cover shadow-sm"
+                    />
                     <div>
                       <p className="text-sm font-extrabold text-white">
                         MC FIT <span className="text-[#FF6A00]">TRICHY</span>

@@ -20,7 +20,12 @@ export function DumbbellIcon({ className = "" }: { className?: string }) {
 export default function Logo() {
   return (
     <div className="flex flex-col items-center text-center">
-      <DumbbellIcon className="h-12 w-[5.25rem] animate-glow text-brand transition-transform duration-300 hover:-translate-y-1 hover:scale-105 lg:h-[3.9rem] lg:w-[6.9rem]" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/mcfit-logo.jpg"
+        alt="MC FIT TRICHY"
+        className="h-20 w-auto rounded-xl object-contain shadow-lg transition-transform duration-300 hover:-translate-y-1 hover:scale-105 lg:h-24"
+      />
       <p className="mt-3 text-[2rem] font-extrabold leading-none tracking-wide text-white lg:mt-[0.9rem] lg:text-[2.25rem]">
         MC FIT <span className="text-brand">TRICHY</span>
       </p>
