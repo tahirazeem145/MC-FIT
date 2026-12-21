@@ -5,19 +5,35 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Download,
+  ExternalLink,
   Loader2,
   MessageCircle,
   Printer,
+  Share2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { BillSnapshot } from "@/types/bill";
 import {
   buildWhatsAppUrl,
   formatDisplayDate,
   formatINR,
 } from "@/lib/utils/format";
+
+function normalizeWhatsAppDisplay(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return normalized ? `+${normalized}` : phone;
+}
 
 export function ReceiptViewClient({
   billId,
@@ -26,7 +42,16 @@ export function ReceiptViewClient({
   billId: string;
   data: BillSnapshot;
 }) {
-  const [sharingPdf, setSharingPdf] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [preparedPdf, setPreparedPdf] = useState<{
+    signedUrl: string;
+    waMessage: string;
+    pdfBlob: Blob | null;
+    canNativeShare: boolean;
+  } | null>(null);
+
+  const detectedPhone = normalizeWhatsAppDisplay(data.member_phone);
 
   const baseSummary = [
     `*${data.gym_name} — Payment Receipt*`,
@@ -41,21 +66,13 @@ export function ReceiptViewClient({
     `Thank you for training with us!`,
   ];
 
-  async function handleSharePdfWhatsApp() {
-    setSharingPdf(true);
+  async function handleOpenSharePrompt() {
+    setPreparing(true);
     try {
       const [shareRes, pdfRes] = await Promise.all([
         fetch(`/api/receipts/${billId}/share`, { method: "POST" }),
         fetch(`/api/receipts/${billId}`),
       ]);
-
-      if (!pdfRes.ok) {
-        throw new Error("Could not generate receipt PDF.");
-      }
-
-      const pdfBlob = await pdfRes.blob();
-      const fileName = `${data.bill_number}.pdf`;
-      const pdfFile = new File([pdfBlob], fileName, { type: "application/pdf" });
 
       let signedUrl = "";
       if (shareRes.ok) {
@@ -63,60 +80,72 @@ export function ReceiptViewClient({
         signedUrl = shareJson.signedUrl ?? "";
       }
 
+      const pdfBlob = pdfRes.ok ? await pdfRes.blob() : null;
       const waMessage = [
         ...baseSummary,
-        ...(signedUrl ? ["", `Download PDF Receipt (30-day link): ${signedUrl}`] : []),
+        ...(signedUrl
+          ? ["", `Download PDF Receipt (30-day link): ${signedUrl}`]
+          : []),
       ].join("\n");
 
-      // Mobile / Web Share API: share actual PDF file directly into WhatsApp
+      let canNativeShare = false;
       if (
+        pdfBlob &&
         typeof navigator !== "undefined" &&
         typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [pdfFile] }) &&
         typeof navigator.share === "function"
       ) {
-        try {
-          await navigator.share({
-            files: [pdfFile],
-            title: `${data.gym_name} Receipt ${data.bill_number}`,
-            text: waMessage,
-          });
-          toast.success("PDF receipt shared.");
-          return;
-        } catch (err) {
-          if (err instanceof Error && err.name === "AbortError") {
-            return;
-          }
-          // Fall through to desktop/link fallback if native share fails
-        }
+        const testFile = new File([pdfBlob], `${data.bill_number}.pdf`, {
+          type: "application/pdf",
+        });
+        canNativeShare = navigator.canShare({ files: [testFile] });
       }
 
-      // Desktop fallback: download PDF + open WhatsApp with 30-day signed PDF link
-      const objectUrl = URL.createObjectURL(pdfBlob);
-      const link = document.createElement("a");
-      link.href = objectUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(objectUrl);
-
-      window.open(
-        buildWhatsAppUrl(data.member_phone, waMessage),
-        "_blank",
-        "noopener,noreferrer"
-      );
-      toast.success(
-        signedUrl
-          ? "PDF downloaded & WhatsApp opened with 30-day PDF link."
-          : "PDF downloaded & WhatsApp opened."
-      );
+      setPreparedPdf({
+        signedUrl,
+        waMessage,
+        pdfBlob,
+        canNativeShare,
+      });
+      setConfirmOpen(true);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to share PDF receipt."
+        error instanceof Error ? error.message : "Failed to prepare PDF receipt."
       );
     } finally {
-      setSharingPdf(false);
+      setPreparing(false);
+    }
+  }
+
+  function handleSendToDetectedWhatsApp() {
+    if (!preparedPdf) return;
+    window.open(
+      buildWhatsAppUrl(data.member_phone, preparedPdf.waMessage),
+      "_blank",
+      "noopener,noreferrer"
+    );
+    toast.success(`Opening WhatsApp chat for ${detectedPhone} with PDF link.`);
+    setConfirmOpen(false);
+  }
+
+  async function handleAttachPdfFile() {
+    if (!preparedPdf?.pdfBlob) return;
+    const pdfFile = new File([preparedPdf.pdfBlob], `${data.bill_number}.pdf`, {
+      type: "application/pdf",
+    });
+    try {
+      await navigator.share({
+        files: [pdfFile],
+        title: `${data.gym_name} Receipt ${data.bill_number}`,
+        text: preparedPdf.waMessage,
+      });
+      toast.success("PDF receipt shared.");
+      setConfirmOpen(false);
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return;
+      }
+      toast.error("Could not open system share sheet. Use the WhatsApp chat button instead.");
     }
   }
 
@@ -151,19 +180,84 @@ export function ReceiptViewClient({
           </Button>
           <Button
             variant="outline"
-            onClick={handleSharePdfWhatsApp}
-            disabled={sharingPdf}
+            onClick={handleOpenSharePrompt}
+            disabled={preparing}
             className="h-10 w-full rounded-full border-[#10B981]/50 bg-[#10B981]/15 px-4 font-semibold text-[#34D399] hover:bg-[#10B981]/25 sm:w-auto"
           >
-            {sharingPdf ? (
+            {preparing ? (
               <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
             ) : (
               <MessageCircle className="mr-1.5 h-4 w-4" />
             )}
-            {sharingPdf ? "Preparing PDF..." : "Share PDF via WhatsApp"}
+            {preparing ? "Preparing PDF..." : "Share PDF via WhatsApp"}
           </Button>
         </div>
       </div>
+
+      {/* Confirmation Prompt with Auto-Detected Member Phone */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="border-[#262B3D] bg-[#11131C] text-[#F8FAFC] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-[#F8FAFC]">
+              <MessageCircle className="h-5 w-5 text-[#10B981]" />
+              Share PDF Receipt on WhatsApp
+            </DialogTitle>
+            <DialogDescription className="text-[#94A3B8]">
+              Detected member phone number automatically. Confirm to open their
+              WhatsApp chat with the PDF receipt link.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 rounded-xl border border-[#262B3D] bg-[#161923] p-4 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#94A3B8]">Member</span>
+              <span className="font-semibold text-[#F8FAFC]">
+                {data.member_name}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#94A3B8]">WhatsApp Number</span>
+              <span className="font-mono font-bold text-[#10B981]">
+                {detectedPhone}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#94A3B8]">Receipt</span>
+              <span className="font-mono font-semibold text-[#F97316]">
+                {data.bill_number} · {formatINR(data.current_payment)}
+              </span>
+            </div>
+            {preparedPdf?.signedUrl ? (
+              <div className="border-t border-[#262B3D] pt-2 text-xs text-[#94A3B8]">
+                30-day downloadable PDF link is ready and included in the
+                message.
+              </div>
+            ) : null}
+          </div>
+
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button
+              type="button"
+              onClick={handleSendToDetectedWhatsApp}
+              className="h-11 w-full rounded-full bg-[#10B981] font-semibold text-white hover:bg-[#059669]"
+            >
+              <ExternalLink className="mr-2 h-4 w-4" />
+              Send to {detectedPhone} on WhatsApp
+            </Button>
+            {preparedPdf?.canNativeShare ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleAttachPdfFile}
+                className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] text-[#F8FAFC] hover:bg-[#1E2331]"
+              >
+                <Share2 className="mr-2 h-4 w-4" />
+                Attach Raw PDF File via Share Sheet
+              </Button>
+            ) : null}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Printable Receipt Card */}
       <Card className="border-[#E5E5E5] bg-white text-[#111111] shadow-sm print:border-0 print:shadow-none">
