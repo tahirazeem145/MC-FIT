@@ -1,12 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   Download,
+  Loader2,
   MessageCircle,
   Printer,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { BillSnapshot } from "@/types/bill";
@@ -23,7 +26,9 @@ export function ReceiptViewClient({
   billId: string;
   data: BillSnapshot;
 }) {
-  const waMessage = [
+  const [sharingPdf, setSharingPdf] = useState(false);
+
+  const baseSummary = [
     `*${data.gym_name} — Payment Receipt*`,
     `Bill No: *${data.bill_number}*`,
     `Date: ${formatDisplayDate(data.payment_date)}`,
@@ -34,14 +39,96 @@ export function ReceiptViewClient({
     `Outstanding Balance: *${formatINR(data.outstanding_balance)}*`,
     `Collected by: ${data.collected_by}`,
     `Thank you for training with us!`,
-  ].join("\n");
+  ];
+
+  async function handleSharePdfWhatsApp() {
+    setSharingPdf(true);
+    try {
+      const [shareRes, pdfRes] = await Promise.all([
+        fetch(`/api/receipts/${billId}/share`, { method: "POST" }),
+        fetch(`/api/receipts/${billId}`),
+      ]);
+
+      if (!pdfRes.ok) {
+        throw new Error("Could not generate receipt PDF.");
+      }
+
+      const pdfBlob = await pdfRes.blob();
+      const fileName = `${data.bill_number}.pdf`;
+      const pdfFile = new File([pdfBlob], fileName, { type: "application/pdf" });
+
+      let signedUrl = "";
+      if (shareRes.ok) {
+        const shareJson = (await shareRes.json()) as { signedUrl?: string };
+        signedUrl = shareJson.signedUrl ?? "";
+      }
+
+      const waMessage = [
+        ...baseSummary,
+        ...(signedUrl ? ["", `Download PDF Receipt (30-day link): ${signedUrl}`] : []),
+      ].join("\n");
+
+      // Mobile / Web Share API: share actual PDF file directly into WhatsApp
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [pdfFile] }) &&
+        typeof navigator.share === "function"
+      ) {
+        try {
+          await navigator.share({
+            files: [pdfFile],
+            title: `${data.gym_name} Receipt ${data.bill_number}`,
+            text: waMessage,
+          });
+          toast.success("PDF receipt shared.");
+          return;
+        } catch (err) {
+          if (err instanceof Error && err.name === "AbortError") {
+            return;
+          }
+          // Fall through to desktop/link fallback if native share fails
+        }
+      }
+
+      // Desktop fallback: download PDF + open WhatsApp with 30-day signed PDF link
+      const objectUrl = URL.createObjectURL(pdfBlob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+
+      window.open(
+        buildWhatsAppUrl(data.member_phone, waMessage),
+        "_blank",
+        "noopener,noreferrer"
+      );
+      toast.success(
+        signedUrl
+          ? "PDF downloaded & WhatsApp opened with 30-day PDF link."
+          : "PDF downloaded & WhatsApp opened."
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to share PDF receipt."
+      );
+    } finally {
+      setSharingPdf(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       {/* Action Bar (hidden when printing) */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between print:hidden">
         <Link href="/payments">
-          <Button variant="outline" className="h-11 w-full sm:h-9 sm:w-auto">
+          <Button
+            variant="outline"
+            className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] text-[#F8FAFC] hover:bg-[#1E2331] sm:w-auto"
+          >
             <ArrowLeft className="mr-1.5 h-4 w-4" />
             Back to Payments
           </Button>
@@ -49,7 +136,7 @@ export function ReceiptViewClient({
 
         <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           <a href={`/api/receipts/${billId}`}>
-            <Button className="h-11 w-full bg-[#FF6B00] text-white hover:bg-[#e05e00] sm:h-9 sm:w-auto">
+            <Button className="h-10 w-full rounded-full bg-[#F97316] px-4 font-semibold text-white hover:bg-[#EA580C] sm:w-auto">
               <Download className="mr-1.5 h-4 w-4" />
               Download PDF
             </Button>
@@ -57,29 +144,29 @@ export function ReceiptViewClient({
           <Button
             variant="outline"
             onClick={() => window.print()}
-            className="h-11 w-full sm:h-9 sm:w-auto"
+            className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] text-[#F8FAFC] hover:bg-[#1E2331] sm:w-auto"
           >
             <Printer className="mr-1.5 h-4 w-4" />
             Print
           </Button>
-          <a
-            href={buildWhatsAppUrl(data.member_phone, waMessage)}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Button
+            variant="outline"
+            onClick={handleSharePdfWhatsApp}
+            disabled={sharingPdf}
+            className="h-10 w-full rounded-full border-[#10B981]/50 bg-[#10B981]/15 px-4 font-semibold text-[#34D399] hover:bg-[#10B981]/25 sm:w-auto"
           >
-            <Button
-              variant="outline"
-              className="h-11 w-full border-[#16A34A] text-[#16A34A] hover:bg-emerald-50 sm:h-9 sm:w-auto"
-            >
+            {sharingPdf ? (
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+            ) : (
               <MessageCircle className="mr-1.5 h-4 w-4" />
-              Share via WhatsApp
-            </Button>
-          </a>
+            )}
+            {sharingPdf ? "Preparing PDF..." : "Share PDF via WhatsApp"}
+          </Button>
         </div>
       </div>
 
       {/* Printable Receipt Card */}
-      <Card className="border-[#E5E5E5] bg-white shadow-sm print:border-0 print:shadow-none">
+      <Card className="border-[#E5E5E5] bg-white text-[#111111] shadow-sm print:border-0 print:shadow-none">
         <CardContent className="p-6 sm:p-10">
           {/* Header */}
           <div className="flex flex-col justify-between gap-4 border-b-2 border-[#FF6B00] pb-6 sm:flex-row sm:items-start">
