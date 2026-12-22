@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { logoutAction } from "@/lib/auth/actions";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { USER_ROLES } from "@/lib/constants";
 import type { Profile } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -253,6 +254,8 @@ export function AppShell({
 
             {/* Right Controls */}
             <div className="flex items-center gap-2.5 sm:gap-3">
+              <ThemeToggle />
+
               <Link
                 href="/reminders"
                 aria-label="Reminders"
