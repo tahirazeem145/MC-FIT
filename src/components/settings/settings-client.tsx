@@ -2,13 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { addDays, format, parseISO } from "date-fns";
 import {
   Building2,
+  CalendarOff,
   KeyRound,
+  MessageCircle,
   Plus,
   Power,
   QrCode,
   Save,
+  Send,
   Upload,
   Users,
 } from "lucide-react";
@@ -32,11 +36,12 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   changeOwnerPasswordAction,
   createTrainerAction,
+  sendHolidayAnnouncementAction,
   toggleTrainerActiveAction,
   updateGymSettingsAction,
   uploadGymAssetAction,
 } from "@/lib/settings/actions";
-import { formatDisplayDate } from "@/lib/utils/format";
+import { formatDisplayDate, getTodayIST } from "@/lib/utils/format";
 import type { Profile } from "@/types/database";
 
 export interface GymSettingsRow {
@@ -57,12 +62,14 @@ interface SettingsClientProps {
   settings: GymSettingsRow;
   trainers: Profile[];
   owner: Profile;
+  activeWhatsAppCount: number;
 }
 
 export function SettingsClient({
   settings,
   trainers,
   owner,
+  activeWhatsAppCount,
 }: SettingsClientProps) {
   const router = useRouter();
 
@@ -98,6 +105,48 @@ export function SettingsClient({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [updatingPassword, setUpdatingPassword] = useState(false);
+
+  // Holiday Announcement state
+  const [holidayDays, setHolidayDays] = useState("1");
+  const [holidayStartDate, setHolidayStartDate] = useState(getTodayIST());
+  const [holidayReason, setHolidayReason] = useState("");
+  const [sendingHoliday, setSendingHoliday] = useState(false);
+
+  const parsedHolidayDays = Math.max(1, Math.min(60, Number(holidayDays) || 1));
+  const holidayReopenDate = holidayStartDate
+    ? format(addDays(parseISO(holidayStartDate), parsedHolidayDays), "yyyy-MM-dd")
+    : getTodayIST();
+
+  async function handleSendHolidayAnnouncement(e: React.FormEvent) {
+    e.preventDefault();
+    setSendingHoliday(true);
+    const res = await sendHolidayAnnouncementAction({
+      days: parsedHolidayDays,
+      start_date: holidayStartDate,
+      reason: holidayReason,
+    });
+    setSendingHoliday(false);
+
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+
+    if (!res.configured) {
+      toast.info(
+        `Queued holiday announcement for ${res.queuedCount ?? 0} active WhatsApp members (configure Meta WhatsApp Cloud API credentials in Vercel to auto-send).`
+      );
+    } else if ((res.failedCount ?? 0) > 0) {
+      toast.warning(
+        `Sent to ${res.sentCount ?? 0} active members; ${res.failedCount ?? 0} failed (check Reminders history).`
+      );
+    } else {
+      toast.success(
+        `Holiday announcement sent to all ${res.sentCount ?? 0} active WhatsApp members!`
+      );
+    }
+    router.refresh();
+  }
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
@@ -232,6 +281,7 @@ export function SettingsClient({
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
           <TabsTrigger value="gym">Gym &amp; UPI QR</TabsTrigger>
           <TabsTrigger value="rules">Rules &amp; Reminders</TabsTrigger>
+          <TabsTrigger value="holidays">Holiday Announcement</TabsTrigger>
           <TabsTrigger value="trainers">
             Trainers ({trainers.length})
           </TabsTrigger>
@@ -428,6 +478,94 @@ export function SettingsClient({
                 >
                   <Save className="mr-1.5 h-4 w-4" />
                   {savingSettings ? "Saving..." : "Save Rules"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="holidays" className="mt-4">
+          <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-base font-bold">
+                  <CalendarOff className="h-4 w-4 text-[#F97316]" />
+                  Automated Holiday Announcement (WhatsApp)
+                </CardTitle>
+                <Badge className="bg-[#10B981]/15 text-[#34D399]">
+                  <MessageCircle className="mr-1 h-3.5 w-3.5" />
+                  {activeWhatsAppCount} Active WhatsApp{" "}
+                  {activeWhatsAppCount === 1 ? "Member" : "Members"}
+                </Badge>
+              </div>
+              <p className="text-xs text-[#94A3B8]">
+                Enter how many days the gym will be closed. Every active member
+                with WhatsApp notification consent will automatically receive the
+                holiday announcement.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={handleSendHolidayAnnouncement}
+                className="space-y-4 max-w-xl"
+              >
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="holiday-days">
+                      Number of Holiday Days *
+                    </Label>
+                    <Input
+                      id="holiday-days"
+                      type="number"
+                      min={1}
+                      max={60}
+                      required
+                      value={holidayDays}
+                      onChange={(e) => setHolidayDays(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="holiday-start">Holiday Start Date *</Label>
+                    <Input
+                      id="holiday-start"
+                      type="date"
+                      required
+                      value={holidayStartDate}
+                      onChange={(e) => setHolidayStartDate(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="holiday-reason">
+                    Occasion / Reason (Optional)
+                  </Label>
+                  <Input
+                    id="holiday-reason"
+                    value={holidayReason}
+                    onChange={(e) => setHolidayReason(e.target.value)}
+                    placeholder="e.g. Pongal Holidays, Diwali, Maintenance"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#262B3D] bg-[#161923] p-4 text-xs space-y-1.5">
+                  <p className="font-bold uppercase tracking-wider text-[#F97316]">
+                    Message Preview
+                  </p>
+                  <p className="text-[#F8FAFC] whitespace-pre-line">
+                    {`Hi [Member Name],\n\n*${gymName} — Holiday Announcement*\n${holidayReason ? `Occasion: ${holidayReason}\n` : ""}The gym will be closed for *${parsedHolidayDays} ${parsedHolidayDays === 1 ? "day" : "days"}* starting *${formatDisplayDate(holidayStartDate)}*.\nWe will reopen on *${formatDisplayDate(holidayReopenDate)}*.\n\nThank you for training with ${gymName}!`}
+                  </p>
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={sendingHoliday || activeWhatsAppCount === 0}
+                  className="h-11 rounded-full bg-[#F97316] px-6 font-semibold text-white hover:bg-[#EA580C]"
+                >
+                  <Send className="mr-2 h-4 w-4" />
+                  {sendingHoliday
+                    ? "Sending Announcements..."
+                    : `Send Holiday Message to ${activeWhatsAppCount} Active Members`}
                 </Button>
               </form>
             </CardContent>

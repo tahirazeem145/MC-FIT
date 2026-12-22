@@ -358,3 +358,106 @@ export async function sendWhatsAppPdfDocument(params: {
     messageId: json.messages?.[0]?.id,
   };
 }
+
+/**
+ * Sends a holiday announcement via optional Utility/Marketing template (WHATSAPP_HOLIDAY_TEMPLATE_NAME)
+ * or plain WhatsApp text message when inside the service window.
+ */
+export async function sendWhatsAppHolidayMessage(params: {
+  toPhone: string;
+  memberName: string;
+  daysCount: number;
+  startDateDisplay: string;
+  reopenDateDisplay: string;
+  reason: string;
+  messageBody: string;
+}): Promise<{ ok: boolean; configured: boolean; messageId?: string; error?: string }> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const version = getWhatsAppApiVersion();
+  const holidayTemplate = process.env.WHATSAPP_HOLIDAY_TEMPLATE_NAME?.trim();
+
+  if (!token || !phoneNumberId) {
+    return {
+      ok: false,
+      configured: false,
+      error: "WhatsApp Business Cloud API credentials are not configured.",
+    };
+  }
+
+  const to = normalizeWhatsAppDigits(params.toPhone);
+  if (!to || to.length < 10) {
+    return {
+      ok: false,
+      configured: true,
+      error: "Invalid member phone number.",
+    };
+  }
+
+  const payload = holidayTemplate
+    ? {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to,
+        type: "template",
+        template: {
+          name: holidayTemplate,
+          language: { code: "en" },
+          components: [
+            {
+              type: "body",
+              parameters: [
+                { type: "text", text: params.memberName },
+                { type: "text", text: String(params.daysCount) },
+                { type: "text", text: params.startDateDisplay },
+                { type: "text", text: params.reopenDateDisplay },
+                { type: "text", text: params.reason || "Gym Holiday" },
+              ],
+            },
+          ],
+        },
+      }
+    : {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to,
+        type: "text",
+        text: {
+          preview_url: false,
+          body: params.messageBody,
+        },
+      };
+
+  const response = await fetch(
+    `https://graph.facebook.com/${version}/${phoneNumberId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  const json = (await response.json().catch(() => ({}))) as {
+    messages?: Array<{ id?: string }>;
+    error?: { message?: string };
+  };
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      configured: true,
+      error:
+        json.error?.message ??
+        `WhatsApp holiday send failed (${response.status}).`,
+    };
+  }
+
+  return {
+    ok: true,
+    configured: true,
+    messageId: json.messages?.[0]?.id,
+  };
+}

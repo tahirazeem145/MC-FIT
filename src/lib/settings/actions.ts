@@ -1,10 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { addDays, format, parseISO } from "date-fns";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOwner } from "@/lib/auth/get-current-user";
+import { formatDisplayDate } from "@/lib/utils/format";
+import {
+  isWhatsAppCloudConfigured,
+  sendWhatsAppHolidayMessage,
+} from "@/lib/whatsapp/cloud-api";
 
 const gymSettingsSchema = z.object({
   gym_name: z.string().trim().min(2).max(100),
@@ -251,4 +257,179 @@ export async function changeOwnerPasswordAction(newPassword: string) {
   });
 
   return { success: true };
+}
+
+const holidayAnnouncementSchema = z.object({
+  days: z.coerce.number().int().min(1, "Enter at least 1 holiday day").max(60, "Maximum 60 days"),
+  start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid start date"),
+  reason: z.string().trim().max(150).optional().or(z.literal("")),
+});
+
+export interface HolidayAnnouncementResult {
+  error?: string;
+  totalActiveUsers?: number;
+  sentCount?: number;
+  queuedCount?: number;
+  failedCount?: number;
+  configured?: boolean;
+}
+
+export async function sendHolidayAnnouncementAction(
+  values: z.infer<typeof holidayAnnouncementSchema>
+): Promise<HolidayAnnouncementResult> {
+  const owner = await requireOwner();
+  const parsed = holidayAnnouncementSchema.safeParse(values);
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid holiday details",
+    };
+  }
+
+  const admin = createAdminClient();
+  const { days, start_date: startDate, reason } = parsed.data;
+  const reopenDate = format(addDays(parseISO(startDate), days), "yyyy-MM-dd");
+  const startDisplay = formatDisplayDate(startDate);
+  const reopenDisplay = formatDisplayDate(reopenDate);
+
+  const [{ data: settings }, { data: activeMemberships }, { data: members }] =
+    await Promise.all([
+      admin.from("gym_settings").select("gym_name").eq("id", 1).single(),
+      admin
+        .from("membership_financials")
+        .select("id, member_id, membership_status")
+        .in("membership_status", ["active", "expiring_soon"]),
+      admin
+        .from("members")
+        .select("id, full_name, phone, is_archived, whatsapp_marketing_consent")
+        .eq("is_archived", false)
+        .eq("whatsapp_marketing_consent", true),
+    ]);
+
+  const gymName = settings?.gym_name ?? "MC FIT TRICHY";
+  const memberMap = new Map((members ?? []).map((m) => [m.id, m]));
+
+  // Deduplicate by member_id so each active member receives one message
+  const targets = new Map<
+    string,
+    { memberId: string; membershipId: string; fullName: string; phone: string }
+  >();
+  for (const ms of activeMemberships ?? []) {
+    const member = memberMap.get(ms.member_id);
+    if (!member || targets.has(member.id)) continue;
+    targets.set(member.id, {
+      memberId: member.id,
+      membershipId: ms.id,
+      fullName: member.full_name,
+      phone: member.phone,
+    });
+  }
+
+  const targetList = Array.from(targets.values());
+  if (targetList.length === 0) {
+    return {
+      error: "No active WhatsApp-consented members found.",
+    };
+  }
+
+  const configured = isWhatsAppCloudConfigured();
+  let sentCount = 0;
+  let queuedCount = 0;
+  let failedCount = 0;
+
+  const reminderRows: Array<{
+    member_id: string;
+    membership_id: string;
+    reminder_type: "custom";
+    channel: "whatsapp_api";
+    message_body: string;
+    delivery_status: "sent" | "queued" | "failed";
+    sent_by: string;
+  }> = [];
+
+  for (const target of targetList) {
+    const daysText = `${days} ${days === 1 ? "day" : "days"}`;
+    const messageBody = [
+      `Hi ${target.fullName},`,
+      ``,
+      `*${gymName} — Holiday Announcement*`,
+      reason ? `Occasion: ${reason}` : null,
+      `The gym will be closed for *${daysText}* starting *${startDisplay}*.`,
+      `We will reopen on *${reopenDisplay}*.`,
+      ``,
+      `Thank you for training with ${gymName}!`,
+    ]
+      .filter((line): line is string => line !== null)
+      .join("\n");
+
+    if (!configured) {
+      queuedCount += 1;
+      reminderRows.push({
+        member_id: target.memberId,
+        membership_id: target.membershipId,
+        reminder_type: "custom",
+        channel: "whatsapp_api",
+        message_body: messageBody,
+        delivery_status: "queued",
+        sent_by: owner.id,
+      });
+      continue;
+    }
+
+    const res = await sendWhatsAppHolidayMessage({
+      toPhone: target.phone,
+      memberName: target.fullName,
+      daysCount: days,
+      startDateDisplay: startDisplay,
+      reopenDateDisplay: reopenDisplay,
+      reason: reason ?? "",
+      messageBody,
+    });
+
+    if (res.ok) {
+      sentCount += 1;
+    } else {
+      failedCount += 1;
+    }
+
+    reminderRows.push({
+      member_id: target.memberId,
+      membership_id: target.membershipId,
+      reminder_type: "custom",
+      channel: "whatsapp_api",
+      message_body: messageBody,
+      delivery_status: res.ok ? "sent" : "failed",
+      sent_by: owner.id,
+    });
+  }
+
+  if (reminderRows.length > 0) {
+    await admin.from("reminders").insert(reminderRows);
+  }
+
+  await admin.from("audit_logs").insert({
+    user_id: owner.id,
+    action: "holiday.announced",
+    entity_type: "gym_settings",
+    details: {
+      days,
+      start_date: startDate,
+      reopen_date: reopenDate,
+      reason: reason || null,
+      total_active_users: targetList.length,
+      sent_count: sentCount,
+      queued_count: queuedCount,
+      failed_count: failedCount,
+    },
+  });
+
+  revalidatePath("/reminders");
+  revalidatePath("/settings");
+
+  return {
+    totalActiveUsers: targetList.length,
+    sentCount,
+    queuedCount,
+    failedCount,
+    configured,
+  };
 }
