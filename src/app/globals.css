@@ -308,6 +308,26 @@ html[data-theme="light"] .text-\[\#94A3B8\] {
 html[data-theme="light"] .text-\[\#E0E7FF\] {
   color: #1E293B !important;
 }
+html[data-theme="light"] .text-\[\#FFEDD5\] {
+  color: #C2410C !important;
+}
+html[data-theme="light"] .text-\[\#34D399\],
+html[data-theme="light"] .text-\[\#10B981\] {
+  color: #047857 !important;
+}
+html[data-theme="light"] .text-\[\#FCD34D\] {
+  color: #B45309 !important;
+}
+html[data-theme="light"] .text-\[\#FDA4AF\],
+html[data-theme="light"] .text-\[\#E11D48\] {
+  color: #BE123C !important;
+}
+html[data-theme="light"] .text-\[\#F97316\] {
+  color: #EA580C !important;
+}
+html[data-theme="light"] .placeholder\:text-\[\#94A3B8\]::placeholder {
+  color: #64748B !important;
+}
 html[data-theme="light"] .hover\:bg-\[\#161923\]:hover,
 html[data-theme="light"] .hover\:bg-\[\#1E2331\]:hover {
   background-color: #E2E8F0 !important;
@@ -315,13 +335,15 @@ html[data-theme="light"] .hover\:bg-\[\#1E2331\]:hover {
 html[data-theme="light"] .hover\:text-\[\#F8FAFC\]:hover {
   color: #0F172A !important;
 }
-/* Keep white text on solid accent buttons & dark promo cards */
+/* Keep white text on solid accent buttons & photo overlays */
 html[data-theme="light"] .bg-\[\#F97316\],
 html[data-theme="light"] .bg-\[\#10B981\],
-html[data-theme="light"] .from-\[\#F97316\] {
+html[data-theme="light"] .from-\[\#F97316\],
+html[data-theme="light"] .text-white {
   color: #FFFFFF !important;
 }
-html[data-theme="light"] .bg-\[\#F97316\] .text-\[\#F8FAFC\],
-html[data-theme="light"] .from-\[\#F97316\] .text-\[\#F8FAFC\] {
+html[data-theme="light"] .bg-\[\#F97316\] *,
+html[data-theme="light"] .bg-\[\#10B981\] *,
+html[data-theme="light"] .from-\[\#F97316\] * {
   color: #FFFFFF !important;
 }

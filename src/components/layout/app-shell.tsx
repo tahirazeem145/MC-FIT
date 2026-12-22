@@ -192,18 +192,18 @@ export function AppShell({
 
         {/* Bottom Motivation Athlete Card */}
         <div className="p-3.5">
-          <div className="relative overflow-hidden rounded-2xl border border-[#262B3D] bg-[#11131C]">
+          <div className="relative overflow-hidden rounded-2xl border border-[#262B3D] bg-[#08090E]">
             <img
               src="/images/sidebar-athlete.png"
               alt="Stronger Together"
-              className="h-28 w-full object-cover opacity-80"
+              className="h-28 w-full object-cover opacity-85"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#08090E] via-[#08090E]/55 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-3">
-              <p className="text-xs font-bold text-[#F8FAFC]">
+              <p className="text-xs font-bold text-white">
                 Stronger Together
               </p>
-              <p className="text-[10px] font-medium text-[#F97316]">
+              <p className="text-[10px] font-semibold text-[#FF8A38]">
                 MC FIT TRICHY Studio
               </p>
             </div>
