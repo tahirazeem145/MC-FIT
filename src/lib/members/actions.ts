@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireStaff } from "@/lib/auth/get-current-user";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireOwner, requireStaff } from "@/lib/auth/get-current-user";
 import {
   memberFormSchema,
   registerCompleteMemberSchema,
@@ -151,6 +152,87 @@ export async function toggleArchiveMemberAction(
   revalidatePath("/members");
   revalidatePath(`/members/${memberId}`);
   revalidatePath("/dashboard");
+
+  return { memberId };
+}
+
+export async function deleteMemberAction(
+  memberId: string
+): Promise<MemberActionResult> {
+  const owner = await requireOwner();
+  const admin = createAdminClient();
+
+  const { data: member } = await admin
+    .from("members")
+    .select("id, full_name, phone")
+    .eq("id", memberId)
+    .single();
+
+  if (!member) {
+    return { error: "Member not found." };
+  }
+
+  // Gather linked payment IDs & stored receipt PDF paths before deleting
+  const { data: payments } = await admin
+    .from("payments")
+    .select("id")
+    .eq("member_id", memberId);
+
+  const paymentIds = (payments ?? []).map((p) => p.id);
+
+  if (paymentIds.length > 0) {
+    const { data: bills } = await admin
+      .from("bills")
+      .select("id, bill_number, pdf_storage_path")
+      .in("payment_id", paymentIds);
+
+    const storagePaths = (bills ?? [])
+      .map((b) => b.pdf_storage_path ?? `${b.id}/${b.bill_number}.pdf`)
+      .filter(Boolean);
+
+    if (storagePaths.length > 0) {
+      await admin.storage.from("receipts").remove(storagePaths);
+    }
+
+    await admin.from("whatsapp_messages").delete().in("payment_id", paymentIds);
+    await admin.from("bills").delete().in("payment_id", paymentIds);
+    await admin
+      .from("payment_adjustments")
+      .delete()
+      .in("payment_id", paymentIds);
+  }
+
+  await admin
+    .from("whatsapp_announcement_recipients")
+    .delete()
+    .eq("member_id", memberId);
+  await admin.from("reminders").delete().eq("member_id", memberId);
+  await admin.from("payments").delete().eq("member_id", memberId);
+  await admin.from("memberships").delete().eq("member_id", memberId);
+
+  const { error: deleteErr } = await admin
+    .from("members")
+    .delete()
+    .eq("id", memberId);
+
+  if (deleteErr) {
+    return { error: `Failed to delete member: ${deleteErr.message}` };
+  }
+
+  await admin.from("audit_logs").insert({
+    user_id: owner.id,
+    action: "member.deleted",
+    entity_type: "member",
+    entity_id: memberId,
+    details: { full_name: member.full_name, phone: member.phone },
+  });
+
+  revalidatePath("/members");
+  revalidatePath("/memberships");
+  revalidatePath("/payments");
+  revalidatePath("/reminders");
+  revalidatePath("/dashboard");
+  revalidatePath("/reports");
 
   return { memberId };
 }

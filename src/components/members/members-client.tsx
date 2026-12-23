@@ -11,6 +11,7 @@ import {
   Eye,
   Pencil,
   Search,
+  Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -23,7 +24,10 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { MemberFormDialog } from "@/components/members/member-form-dialog";
 import { CompleteRegistrationDialog } from "@/components/members/complete-registration-dialog";
-import { toggleArchiveMemberAction } from "@/lib/members/actions";
+import {
+  deleteMemberAction,
+  toggleArchiveMemberAction,
+} from "@/lib/members/actions";
 import type { MemberListRow } from "@/lib/members/queries";
 import type { UpiSettingsInfo } from "@/lib/payments/queries";
 import type { MembershipPlan } from "@/types/database";
@@ -67,6 +71,8 @@ export function MembersClient({
     null
   );
   const [archiving, setArchiving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<MemberListRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
@@ -117,6 +123,22 @@ export function MembersClient({
       shouldArchive ? "Member archived." : "Member restored to active list."
     );
     setArchiveTarget(null);
+    router.refresh();
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    const res = await deleteMemberAction(deleteTarget.id);
+    setDeleting(false);
+
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+
+    toast.success(`${deleteTarget.full_name} permanently deleted.`);
+    setDeleteTarget(null);
     router.refresh();
   }
 
@@ -313,6 +335,17 @@ export function MembersClient({
                           >
                             <Pencil className="h-4 w-4" />
                           </Button>
+                          {isOwner ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Delete Member"
+                              onClick={() => setDeleteTarget(m)}
+                              className="text-[#94A3B8] hover:text-[#E11D48]"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          ) : null}
                           <Button
                             variant="ghost"
                             size="icon"
@@ -388,6 +421,16 @@ export function MembersClient({
                     >
                       Edit
                     </Button>
+                    {isOwner ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDeleteTarget(m)}
+                        className="border-[#E11D48]/40 text-[#FDA4AF] hover:bg-[#E11D48]/15"
+                      >
+                        Delete
+                      </Button>
+                    ) : null}
                     <Button
                       variant="outline"
                       size="sm"
@@ -468,6 +511,20 @@ export function MembersClient({
         variant={archiveTarget?.is_archived ? "default" : "destructive"}
         loading={archiving}
         onConfirm={handleConfirmArchive}
+      />
+
+      {/* Permanent Delete Confirmation (Owner Only) */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete Member Permanently?"
+        description={`This will permanently delete ${deleteTarget?.full_name} and all their memberships, payments, bills, reminders, and stored PDF receipts from the database. This action cannot be undone.`}
+        confirmLabel="Delete Permanently"
+        variant="destructive"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );
