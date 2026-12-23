@@ -2,17 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { addDays, format, parseISO } from "date-fns";
 import {
   Building2,
-  CalendarOff,
+  ImagePlus,
   KeyRound,
+  Megaphone,
   MessageCircle,
   Plus,
   Power,
   QrCode,
+  RefreshCw,
   Save,
   Send,
+  Trash2,
   Upload,
   Users,
 } from "lucide-react";
@@ -20,6 +22,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,12 +39,14 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   changeOwnerPasswordAction,
   createTrainerAction,
-  sendHolidayAnnouncementAction,
+  retryFailedAnnouncementAction,
+  sendGeneralAnnouncementAction,
   toggleTrainerActiveAction,
   updateGymSettingsAction,
+  uploadAnnouncementImageAction,
   uploadGymAssetAction,
 } from "@/lib/settings/actions";
-import { formatDisplayDate, getTodayIST } from "@/lib/utils/format";
+import { formatDisplayDate } from "@/lib/utils/format";
 import type { Profile } from "@/types/database";
 
 export interface GymSettingsRow {
@@ -58,11 +63,28 @@ export interface GymSettingsRow {
   auto_reminders_enabled: boolean;
 }
 
+export interface AnnouncementHistoryItem {
+  id: string;
+  title: string;
+  message_body: string;
+  image_url: string | null;
+  total_eligible: number;
+  created_at: string;
+  counts: {
+    queued: number;
+    sent: number;
+    delivered: number;
+    read: number;
+    failed: number;
+  };
+}
+
 interface SettingsClientProps {
   settings: GymSettingsRow;
   trainers: Profile[];
   owner: Profile;
   activeWhatsAppCount: number;
+  announcements: AnnouncementHistoryItem[];
 }
 
 export function SettingsClient({
@@ -70,6 +92,7 @@ export function SettingsClient({
   trainers,
   owner,
   activeWhatsAppCount,
+  announcements,
 }: SettingsClientProps) {
   const router = useRouter();
 
@@ -106,44 +129,95 @@ export function SettingsClient({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
-  // Holiday Announcement state
-  const [holidayDays, setHolidayDays] = useState("1");
-  const [holidayStartDate, setHolidayStartDate] = useState(getTodayIST());
-  const [holidayReason, setHolidayReason] = useState("");
-  const [sendingHoliday, setSendingHoliday] = useState(false);
+  // General WhatsApp Announcements state
+  const [annTitle, setAnnTitle] = useState("");
+  const [annMessage, setAnnMessage] = useState("");
+  const [annImageUrl, setAnnImageUrl] = useState("");
+  const [annImagePath, setAnnImagePath] = useState("");
+  const [uploadingAnnImage, setUploadingAnnImage] = useState(false);
+  const [confirmAnnOpen, setConfirmAnnOpen] = useState(false);
+  const [sendingAnn, setSendingAnn] = useState(false);
+  const [retryingAnnId, setRetryingAnnId] = useState<string | null>(null);
 
-  const parsedHolidayDays = Math.max(1, Math.min(60, Number(holidayDays) || 1));
-  const holidayReopenDate = holidayStartDate
-    ? format(addDays(parseISO(holidayStartDate), parsedHolidayDays), "yyyy-MM-dd")
-    : getTodayIST();
+  async function handleUploadAnnouncementImage(file: File) {
+    setUploadingAnnImage(true);
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await uploadAnnouncementImageAction(fd);
+    setUploadingAnnImage(false);
 
-  async function handleSendHolidayAnnouncement(e: React.FormEvent) {
+    if (res.error || !res.url) {
+      toast.error(res.error ?? "Image upload failed.");
+      return;
+    }
+    setAnnImageUrl(res.url);
+    setAnnImagePath(res.storagePath ?? "");
+    toast.success("Announcement image uploaded.");
+  }
+
+  function handleOpenConfirmAnnouncement(e: React.FormEvent) {
     e.preventDefault();
-    setSendingHoliday(true);
-    const res = await sendHolidayAnnouncementAction({
-      days: parsedHolidayDays,
-      start_date: holidayStartDate,
-      reason: holidayReason,
+    if (annTitle.trim().length < 2) {
+      toast.error("Please enter an announcement title.");
+      return;
+    }
+    if (annMessage.trim().length < 5) {
+      toast.error("Please enter an announcement message.");
+      return;
+    }
+    if (activeWhatsAppCount === 0) {
+      toast.error("No eligible active WhatsApp members found.");
+      return;
+    }
+    setConfirmAnnOpen(true);
+  }
+
+  async function handleConfirmSendAnnouncement() {
+    setSendingAnn(true);
+    const res = await sendGeneralAnnouncementAction({
+      title: annTitle.trim(),
+      message_body: annMessage.trim(),
+      image_url: annImageUrl || null,
+      image_storage_path: annImagePath || null,
     });
-    setSendingHoliday(false);
+    setSendingAnn(false);
 
     if (res.error) {
       toast.error(res.error);
       return;
     }
 
-    if (!res.configured) {
-      toast.info(
-        `Queued holiday announcement for ${res.queuedCount ?? 0} active WhatsApp members (configure Meta WhatsApp Cloud API credentials in Vercel to auto-send).`
-      );
-    } else if ((res.failedCount ?? 0) > 0) {
-      toast.warning(
-        `Sent to ${res.sentCount ?? 0} active members; ${res.failedCount ?? 0} failed (check Reminders history).`
-      );
+    setConfirmAnnOpen(false);
+    setAnnTitle("");
+    setAnnMessage("");
+    setAnnImageUrl("");
+    setAnnImagePath("");
+
+    if (res.warning) {
+      toast.warning(res.warning, { duration: 7000 });
     } else {
       toast.success(
-        `Holiday announcement sent to all ${res.sentCount ?? 0} active WhatsApp members!`
+        `Announcement sent to ${res.sentCount ?? 0} of ${res.totalEligible ?? 0} eligible active members!`
       );
+    }
+    router.refresh();
+  }
+
+  async function handleRetryFailedAnnouncement(announcementId: string) {
+    setRetryingAnnId(announcementId);
+    const res = await retryFailedAnnouncementAction(announcementId);
+    setRetryingAnnId(null);
+
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    if ((res.failedCount ?? 0) > 0) {
+      toast.warning(
+        `Retried: ${res.sentCount ?? 0} sent, ${res.failedCount ?? 0} failed.${res.warning ? ` (${res.warning})` : ""}`
+      );
+    } else {
+      toast.success(`Resent successfully to ${res.sentCount ?? 0} recipients.`);
     }
     router.refresh();
   }
@@ -281,7 +355,7 @@ export function SettingsClient({
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
           <TabsTrigger value="gym">Gym &amp; UPI QR</TabsTrigger>
           <TabsTrigger value="rules">Rules &amp; Reminders</TabsTrigger>
-          <TabsTrigger value="holidays">Holiday Announcement</TabsTrigger>
+          <TabsTrigger value="announcements">WhatsApp Announcements</TabsTrigger>
           <TabsTrigger value="trainers">
             Trainers ({trainers.length})
           </TabsTrigger>
@@ -484,92 +558,295 @@ export function SettingsClient({
           </Card>
         </TabsContent>
 
-        <TabsContent value="holidays" className="mt-4">
+        <TabsContent value="announcements" className="mt-4 space-y-6">
           <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2 text-base font-bold">
-                  <CalendarOff className="h-4 w-4 text-[#F97316]" />
-                  Automated Holiday Announcement (WhatsApp)
+                  <Megaphone className="h-4 w-4 text-[#F97316]" />
+                  WhatsApp Announcements
                 </CardTitle>
                 <Badge className="bg-[#10B981]/15 text-[#34D399]">
                   <MessageCircle className="mr-1 h-3.5 w-3.5" />
-                  {activeWhatsAppCount} Active WhatsApp{" "}
+                  {activeWhatsAppCount} Eligible Active{" "}
                   {activeWhatsAppCount === 1 ? "Member" : "Members"}
                 </Badge>
               </div>
               <p className="text-xs text-[#94A3B8]">
-                Enter how many days the gym will be closed. Every active member
-                with WhatsApp notification consent will automatically receive the
-                holiday announcement.
+                Send general gym announcements (holidays, maintenance notices,
+                schedule updates, or events) individually to eligible active
+                members via MC FIT TRICHY&apos;s WhatsApp Business number.
               </p>
             </CardHeader>
             <CardContent>
               <form
-                onSubmit={handleSendHolidayAnnouncement}
-                className="space-y-4 max-w-xl"
+                onSubmit={handleOpenConfirmAnnouncement}
+                className="max-w-2xl space-y-5"
               >
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="holiday-days">
-                      Number of Holiday Days *
-                    </Label>
-                    <Input
-                      id="holiday-days"
-                      type="number"
-                      min={1}
-                      max={60}
-                      required
-                      value={holidayDays}
-                      onChange={(e) => setHolidayDays(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="holiday-start">Holiday Start Date *</Label>
-                    <Input
-                      id="holiday-start"
-                      type="date"
-                      required
-                      value={holidayStartDate}
-                      onChange={(e) => setHolidayStartDate(e.target.value)}
-                    />
-                  </div>
-                </div>
-
+                {/* 1. Announcement Title */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="holiday-reason">
-                    Occasion / Reason (Optional)
-                  </Label>
+                  <Label htmlFor="ann-title">Announcement Title *</Label>
                   <Input
-                    id="holiday-reason"
-                    value={holidayReason}
-                    onChange={(e) => setHolidayReason(e.target.value)}
-                    placeholder="e.g. Pongal Holidays, Diwali, Maintenance"
+                    id="ann-title"
+                    required
+                    value={annTitle}
+                    onChange={(e) => setAnnTitle(e.target.value)}
+                    placeholder="e.g. Pongal Holiday Notice, Gym Timing Update"
                   />
                 </div>
 
-                <div className="rounded-xl border border-[#262B3D] bg-[#161923] p-4 text-xs space-y-1.5">
-                  <p className="font-bold uppercase tracking-wider text-[#F97316]">
-                    Message Preview
-                  </p>
-                  <p className="text-[#F8FAFC] whitespace-pre-line">
-                    {`Hi [Member Name],\n\n*${gymName} — Holiday Announcement*\n${holidayReason ? `Occasion: ${holidayReason}\n` : ""}The gym will be closed for *${parsedHolidayDays} ${parsedHolidayDays === 1 ? "day" : "days"}* starting *${formatDisplayDate(holidayStartDate)}*.\nWe will reopen on *${formatDisplayDate(holidayReopenDate)}*.\n\nThank you for training with ${gymName}!`}
-                  </p>
+                {/* 2. Large Message Text Box */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="ann-message">Announcement Message *</Label>
+                  <Textarea
+                    id="ann-message"
+                    rows={6}
+                    required
+                    value={annMessage}
+                    onChange={(e) => setAnnMessage(e.target.value)}
+                    placeholder="Dear Members,&#10;&#10;Type your announcement here..."
+                  />
                 </div>
 
+                {/* 3. Optional Image Upload with Preview */}
+                <div className="space-y-2">
+                  <Label>Optional Image Attachment (JPG, PNG, WebP · Max 5 MB)</Label>
+                  {annImageUrl ? (
+                    <div className="flex flex-col gap-3 rounded-xl border border-[#262B3D] bg-[#161923] p-3 sm:flex-row sm:items-center sm:justify-between">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={annImageUrl}
+                        alt="Announcement preview"
+                        className="h-28 w-44 rounded-lg border border-[#262B3D] object-cover"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#262B3D] bg-[#11131C] px-3 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#1E2331]">
+                          <ImagePlus className="h-3.5 w-3.5" />
+                          Replace Image
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            disabled={uploadingAnnImage}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadAnnouncementImage(file);
+                            }}
+                          />
+                        </label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setAnnImageUrl("");
+                            setAnnImagePath("");
+                          }}
+                          className="rounded-full border-[#E11D48]/40 text-[#FDA4AF] hover:bg-[#E11D48]/15"
+                        >
+                          <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#262B3D] bg-[#161923]/60 px-4 py-6 text-xs font-semibold text-[#94A3B8] transition hover:border-[#F97316]/60 hover:text-[#F8FAFC]">
+                      <ImagePlus className="h-4 w-4 text-[#F97316]" />
+                      {uploadingAnnImage
+                        ? "Uploading image..."
+                        : "Click to upload an optional image"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        disabled={uploadingAnnImage}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleUploadAnnouncementImage(file);
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {/* 4. Eligible Active Members Count */}
+                <div className="flex items-center justify-between rounded-xl border border-[#262B3D] bg-[#161923] px-4 py-3 text-xs">
+                  <span className="text-[#94A3B8]">
+                    Eligible Active Members (consented &amp; valid phone)
+                  </span>
+                  <span className="font-bold text-[#10B981]">
+                    {activeWhatsAppCount}{" "}
+                    {activeWhatsAppCount === 1 ? "recipient" : "recipients"}
+                  </span>
+                </div>
+
+                {/* 5. SEND ANNOUNCEMENT Button */}
                 <Button
                   type="submit"
-                  disabled={sendingHoliday || activeWhatsAppCount === 0}
-                  className="h-11 rounded-full bg-[#F97316] px-6 font-semibold text-white hover:bg-[#EA580C]"
+                  disabled={
+                    sendingAnn || uploadingAnnImage || activeWhatsAppCount === 0
+                  }
+                  className="h-11 rounded-full bg-[#F97316] px-6 font-bold text-white hover:bg-[#EA580C]"
                 >
                   <Send className="mr-2 h-4 w-4" />
-                  {sendingHoliday
-                    ? "Sending Announcements..."
-                    : `Send Holiday Message to ${activeWhatsAppCount} Active Members`}
+                  SEND ANNOUNCEMENT
                 </Button>
               </form>
             </CardContent>
           </Card>
+
+          {/* Delivery Tracking History */}
+          {announcements.length > 0 ? (
+            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
+              <CardHeader>
+                <CardTitle className="text-base font-bold">
+                  Announcement Delivery Tracking
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {announcements.map((a) => (
+                  <div
+                    key={a.id}
+                    className="space-y-3 rounded-xl border border-[#262B3D] bg-[#161923] p-4"
+                  >
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <p className="font-bold text-[#F8FAFC]">{a.title}</p>
+                        <p className="mt-1 whitespace-pre-line text-xs text-[#94A3B8]">
+                          {a.message_body}
+                        </p>
+                        <p className="mt-1 text-[11px] text-[#94A3B8]">
+                          Sent {formatDisplayDate(a.created_at)}
+                        </p>
+                      </div>
+                      {a.counts.failed > 0 || a.counts.queued > 0 ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={retryingAnnId === a.id}
+                          onClick={() => handleRetryFailedAnnouncement(a.id)}
+                          className="shrink-0 rounded-full border-[#F97316]/50 text-[#F97316] hover:bg-[#F97316]/15"
+                        >
+                          <RefreshCw
+                            className={`mr-1.5 h-3.5 w-3.5 ${
+                              retryingAnnId === a.id ? "animate-spin" : ""
+                            }`}
+                          />
+                          Resend Failed ({a.counts.failed + a.counts.queued})
+                        </Button>
+                      ) : null}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-center text-xs sm:grid-cols-6">
+                      <div className="rounded-lg border border-[#262B3D] bg-[#11131C] p-2">
+                        <p className="text-[10px] text-[#94A3B8]">Eligible</p>
+                        <p className="font-bold text-[#F8FAFC]">
+                          {a.total_eligible}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[#262B3D] bg-[#11131C] p-2">
+                        <p className="text-[10px] text-[#94A3B8]">Queued</p>
+                        <p className="font-bold text-[#FCD34D]">
+                          {a.counts.queued}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[#262B3D] bg-[#11131C] p-2">
+                        <p className="text-[10px] text-[#94A3B8]">Sent</p>
+                        <p className="font-bold text-[#E0E7FF]">
+                          {a.counts.sent}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[#262B3D] bg-[#11131C] p-2">
+                        <p className="text-[10px] text-[#94A3B8]">Delivered</p>
+                        <p className="font-bold text-[#34D399]">
+                          {a.counts.delivered}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[#262B3D] bg-[#11131C] p-2">
+                        <p className="text-[10px] text-[#94A3B8]">Read</p>
+                        <p className="font-bold text-[#10B981]">
+                          {a.counts.read}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[#262B3D] bg-[#11131C] p-2">
+                        <p className="text-[10px] text-[#94A3B8]">Failed</p>
+                        <p className="font-bold text-[#FDA4AF]">
+                          {a.counts.failed}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {/* Confirmation Dialog before sending */}
+          <Dialog open={confirmAnnOpen} onOpenChange={setConfirmAnnOpen}>
+            <DialogContent className="border-[#262B3D] bg-[#11131C] text-[#F8FAFC] sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Confirm WhatsApp Announcement</DialogTitle>
+                <DialogDescription className="text-[#94A3B8]">
+                  This will send individually to{" "}
+                  <strong className="text-[#10B981]">
+                    {activeWhatsAppCount} eligible active{" "}
+                    {activeWhatsAppCount === 1 ? "member" : "members"}
+                  </strong>
+                  .
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-3 rounded-xl border border-[#262B3D] bg-[#161923] p-4 text-sm">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                    Title
+                  </p>
+                  <p className="font-bold text-[#F8FAFC]">{annTitle}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                    Message
+                  </p>
+                  <p className="whitespace-pre-line text-xs text-[#E0E7FF]">
+                    {annMessage}
+                  </p>
+                </div>
+                {annImageUrl ? (
+                  <div>
+                    <p className="mb-1 text-[11px] font-semibold uppercase text-[#94A3B8]">
+                      Image Attachment
+                    </p>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={annImageUrl}
+                      alt="Announcement confirmation preview"
+                      className="h-32 w-full rounded-lg border border-[#262B3D] object-cover"
+                    />
+                  </div>
+                ) : null}
+              </div>
+
+              <DialogFooter className="gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setConfirmAnnOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={sendingAnn}
+                  onClick={handleConfirmSendAnnouncement}
+                  className="bg-[#F97316] font-semibold text-white hover:bg-[#EA580C]"
+                >
+                  <Send className="mr-1.5 h-4 w-4" />
+                  {sendingAnn ? "Sending..." : "Confirm & Send"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </TabsContent>
 
         <TabsContent value="trainers" className="mt-4 space-y-4">

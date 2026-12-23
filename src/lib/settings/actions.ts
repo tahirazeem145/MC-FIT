@@ -1,15 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addDays, format, parseISO } from "date-fns";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOwner } from "@/lib/auth/get-current-user";
-import { formatDisplayDate } from "@/lib/utils/format";
 import {
   isWhatsAppCloudConfigured,
-  sendWhatsAppHolidayMessage,
+  normalizeWhatsAppDigits,
+  sendWhatsAppAnnouncementMessage,
 } from "@/lib/whatsapp/cloud-api";
 
 const gymSettingsSchema = z.object({
@@ -259,177 +258,341 @@ export async function changeOwnerPasswordAction(newPassword: string) {
   return { success: true };
 }
 
-const holidayAnnouncementSchema = z.object({
-  days: z.coerce.number().int().min(1, "Enter at least 1 holiday day").max(60, "Maximum 60 days"),
-  start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid start date"),
-  reason: z.string().trim().max(150).optional().or(z.literal("")),
-});
+export async function uploadAnnouncementImageAction(formData: FormData) {
+  const owner = await requireOwner();
+  const file = formData.get("file") as File | null;
 
-export interface HolidayAnnouncementResult {
-  error?: string;
-  totalActiveUsers?: number;
-  sentCount?: number;
-  queuedCount?: number;
-  failedCount?: number;
-  configured?: boolean;
+  if (!file) {
+    return { error: "Please select an image file." };
+  }
+
+  const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    return { error: "Only JPG, JPEG, PNG, and WebP images are allowed." };
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    return { error: "Announcement image must be under 5 MB." };
+  }
+
+  const ext =
+    file.type === "image/png"
+      ? "png"
+      : file.type === "image/webp"
+        ? "webp"
+        : "jpg";
+  const storagePath = `announcements/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  const admin = createAdminClient();
+
+  const { error: uploadErr } = await admin.storage
+    .from("gym-assets")
+    .upload(storagePath, file, { contentType: file.type, upsert: false });
+
+  if (uploadErr) {
+    return { error: "Failed to upload announcement image to storage." };
+  }
+
+  const {
+    data: { publicUrl },
+  } = admin.storage.from("gym-assets").getPublicUrl(storagePath);
+
+  await admin.from("audit_logs").insert({
+    user_id: owner.id,
+    action: "announcement.image_uploaded",
+    entity_type: "gym_settings",
+    details: { storagePath, publicUrl },
+  });
+
+  return { url: publicUrl, storagePath };
 }
 
-export async function sendHolidayAnnouncementAction(
-  values: z.infer<typeof holidayAnnouncementSchema>
-): Promise<HolidayAnnouncementResult> {
+const generalAnnouncementSchema = z.object({
+  title: z.string().trim().min(2, "Announcement title is required").max(120),
+  message_body: z
+    .string()
+    .trim()
+    .min(5, "Announcement message must be at least 5 characters")
+    .max(2000),
+  image_url: z.string().url().optional().nullable().or(z.literal("")),
+  image_storage_path: z.string().optional().nullable().or(z.literal("")),
+});
+
+export interface AnnouncementDeliverySummary {
+  error?: string;
+  warning?: string;
+  announcementId?: string;
+  totalEligible?: number;
+  queuedCount?: number;
+  sentCount?: number;
+  deliveredCount?: number;
+  readCount?: number;
+  failedCount?: number;
+  configured?: boolean;
+  templateUsed?: boolean;
+}
+
+export async function sendGeneralAnnouncementAction(
+  values: z.infer<typeof generalAnnouncementSchema>
+): Promise<AnnouncementDeliverySummary> {
   const owner = await requireOwner();
-  const parsed = holidayAnnouncementSchema.safeParse(values);
+  const parsed = generalAnnouncementSchema.safeParse(values);
   if (!parsed.success) {
     return {
-      error: parsed.error.issues[0]?.message ?? "Invalid holiday details",
+      error: parsed.error.issues[0]?.message ?? "Invalid announcement details",
     };
   }
 
   const admin = createAdminClient();
-  const { days, start_date: startDate, reason } = parsed.data;
-  const reopenDate = format(addDays(parseISO(startDate), days), "yyyy-MM-dd");
-  const startDisplay = formatDisplayDate(startDate);
-  const reopenDisplay = formatDisplayDate(reopenDate);
+  const title = parsed.data.title;
+  const messageBody = parsed.data.message_body;
+  const imageUrl = parsed.data.image_url || null;
+  const imageStoragePath = parsed.data.image_storage_path || null;
 
-  const [{ data: settings }, { data: activeMemberships }, { data: members }] =
-    await Promise.all([
-      admin.from("gym_settings").select("gym_name").eq("id", 1).single(),
-      admin
-        .from("membership_financials")
-        .select("id, member_id, membership_status")
-        .in("membership_status", ["active", "expiring_soon"]),
-      admin
-        .from("members")
-        .select("id, full_name, phone, is_archived, whatsapp_marketing_consent")
-        .eq("is_archived", false)
-        .eq("whatsapp_marketing_consent", true),
-    ]);
+  const [{ data: activeMemberships }, { data: members }] = await Promise.all([
+    admin
+      .from("membership_financials")
+      .select("member_id")
+      .in("membership_status", ["active", "expiring_soon"]),
+    admin
+      .from("members")
+      .select("id, full_name, phone, is_archived, whatsapp_marketing_consent")
+      .eq("is_archived", false)
+      .eq("whatsapp_marketing_consent", true),
+  ]);
 
-  const gymName = settings?.gym_name ?? "MC FIT TRICHY";
   const memberMap = new Map((members ?? []).map((m) => [m.id, m]));
-
-  // Deduplicate by member_id so each active member receives one message
   const targets = new Map<
     string,
-    { memberId: string; membershipId: string; fullName: string; phone: string }
+    { memberId: string; fullName: string; phone: string }
   >();
+
   for (const ms of activeMemberships ?? []) {
     const member = memberMap.get(ms.member_id);
     if (!member || targets.has(member.id)) continue;
+    const digits = normalizeWhatsAppDigits(member.phone);
+    if (!digits || digits.length < 10) continue;
     targets.set(member.id, {
       memberId: member.id,
-      membershipId: ms.id,
       fullName: member.full_name,
-      phone: member.phone,
+      phone: digits,
     });
   }
 
   const targetList = Array.from(targets.values());
   if (targetList.length === 0) {
     return {
-      error: "No active WhatsApp-consented members found.",
+      error: "No eligible active members with WhatsApp consent and valid phone numbers found.",
+    };
+  }
+
+  const { data: announcement, error: annErr } = await admin
+    .from("whatsapp_announcements")
+    .insert({
+      title,
+      message_body: messageBody,
+      image_url: imageUrl,
+      image_storage_path: imageStoragePath,
+      total_eligible: targetList.length,
+      created_by: owner.id,
+    })
+    .select("id")
+    .single();
+
+  if (annErr || !announcement) {
+    return {
+      error:
+        "Could not save announcement record. Ensure the whatsapp_announcements migration has been applied.",
     };
   }
 
   const configured = isWhatsAppCloudConfigured();
-  let sentCount = 0;
   let queuedCount = 0;
+  let sentCount = 0;
   let failedCount = 0;
+  let templateUsed = false;
+  let firstError: string | undefined;
 
-  const reminderRows: Array<{
+  const recipientRows: Array<{
+    announcement_id: string;
     member_id: string;
-    membership_id: string;
-    reminder_type: "custom";
-    channel: "whatsapp_api";
-    message_body: string;
-    delivery_status: "sent" | "queued" | "failed";
-    sent_by: string;
+    recipient_phone: string;
+    delivery_mode: "template" | "text" | "image";
+    template_name: string | null;
+    wa_message_id: string | null;
+    status: "QUEUED" | "SENT" | "FAILED";
+    error_message: string | null;
+    attempt_count: number;
+    last_attempted_at: string;
   }> = [];
 
-  for (const target of targetList) {
-    const daysText = `${days} ${days === 1 ? "day" : "days"}`;
-    const messageBody = [
-      `Hi ${target.fullName},`,
-      ``,
-      `*${gymName} — Holiday Announcement*`,
-      reason ? `Occasion: ${reason}` : null,
-      `The gym will be closed for *${daysText}* starting *${startDisplay}*.`,
-      `We will reopen on *${reopenDisplay}*.`,
-      ``,
-      `Thank you for training with ${gymName}!`,
-    ]
-      .filter((line): line is string => line !== null)
-      .join("\n");
+  const nowIso = new Date().toISOString();
 
+  for (const target of targetList) {
     if (!configured) {
       queuedCount += 1;
-      reminderRows.push({
+      recipientRows.push({
+        announcement_id: announcement.id,
         member_id: target.memberId,
-        membership_id: target.membershipId,
-        reminder_type: "custom",
-        channel: "whatsapp_api",
-        message_body: messageBody,
-        delivery_status: "queued",
-        sent_by: owner.id,
+        recipient_phone: target.phone,
+        delivery_mode: imageUrl ? "image" : "text",
+        template_name: null,
+        wa_message_id: null,
+        status: "QUEUED",
+        error_message: "WhatsApp Cloud API credentials are not configured.",
+        attempt_count: 0,
+        last_attempted_at: nowIso,
       });
       continue;
     }
 
-    const res = await sendWhatsAppHolidayMessage({
+    const res = await sendWhatsAppAnnouncementMessage({
       toPhone: target.phone,
       memberName: target.fullName,
-      daysCount: days,
-      startDateDisplay: startDisplay,
-      reopenDateDisplay: reopenDisplay,
-      reason: reason ?? "",
+      title,
       messageBody,
+      imageUrl,
+    });
+
+    if (res.templateUsed) templateUsed = true;
+
+    if (res.ok) {
+      sentCount += 1;
+    } else {
+      failedCount += 1;
+      if (!firstError && res.error) firstError = res.error;
+    }
+
+    recipientRows.push({
+      announcement_id: announcement.id,
+      member_id: target.memberId,
+      recipient_phone: target.phone,
+      delivery_mode: res.deliveryMode,
+      template_name: res.templateName,
+      wa_message_id: res.messageId ?? null,
+      status: res.ok ? "SENT" : "FAILED",
+      error_message: res.ok ? null : (res.error ?? "Delivery failed."),
+      attempt_count: 1,
+      last_attempted_at: nowIso,
+    });
+  }
+
+  await admin.from("whatsapp_announcement_recipients").insert(recipientRows);
+
+  await admin.from("audit_logs").insert({
+    user_id: owner.id,
+    action: "announcement.sent",
+    entity_type: "whatsapp_announcements",
+    entity_id: announcement.id,
+    details: {
+      title,
+      has_image: Boolean(imageUrl),
+      total_eligible: targetList.length,
+      queued_count: queuedCount,
+      sent_count: sentCount,
+      failed_count: failedCount,
+    },
+  });
+
+  revalidatePath("/settings");
+
+  let warning: string | undefined;
+  if (!configured) {
+    warning =
+      "Meta WhatsApp Cloud API credentials are not configured; messages are queued.";
+  } else if (!templateUsed && failedCount > 0) {
+    warning = `No approved announcement template is configured (${imageUrl ? "WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME" : "WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME"}). Meta blocks business-initiated messages outside the 24h window without an approved template.${firstError ? ` Meta says: ${firstError}` : ""}`;
+  }
+
+  return {
+    announcementId: announcement.id,
+    totalEligible: targetList.length,
+    queuedCount,
+    sentCount,
+    deliveredCount: 0,
+    readCount: 0,
+    failedCount,
+    configured,
+    templateUsed,
+    warning,
+  };
+}
+
+export async function retryFailedAnnouncementAction(
+  announcementId: string
+): Promise<AnnouncementDeliverySummary> {
+  const owner = await requireOwner();
+  const admin = createAdminClient();
+
+  const { data: announcement } = await admin
+    .from("whatsapp_announcements")
+    .select("*")
+    .eq("id", announcementId)
+    .single();
+
+  if (!announcement) {
+    return { error: "Announcement not found." };
+  }
+
+  const { data: failedRows } = await admin
+    .from("whatsapp_announcement_recipients")
+    .select("id, member_id, recipient_phone, attempt_count, member:members(full_name)")
+    .eq("announcement_id", announcementId)
+    .in("status", ["FAILED", "QUEUED"]);
+
+  if (!failedRows || failedRows.length === 0) {
+    return { error: "No failed or queued recipients to retry." };
+  }
+
+  let sentCount = 0;
+  let failedCount = 0;
+  let firstError: string | undefined;
+  const nowIso = new Date().toISOString();
+
+  for (const row of failedRows) {
+    const memberObj = Array.isArray(row.member) ? row.member[0] : row.member;
+    const res = await sendWhatsAppAnnouncementMessage({
+      toPhone: row.recipient_phone,
+      memberName: memberObj?.full_name ?? "Member",
+      title: announcement.title,
+      messageBody: announcement.message_body,
+      imageUrl: announcement.image_url,
     });
 
     if (res.ok) {
       sentCount += 1;
     } else {
       failedCount += 1;
+      if (!firstError && res.error) firstError = res.error;
     }
 
-    reminderRows.push({
-      member_id: target.memberId,
-      membership_id: target.membershipId,
-      reminder_type: "custom",
-      channel: "whatsapp_api",
-      message_body: messageBody,
-      delivery_status: res.ok ? "sent" : "failed",
-      sent_by: owner.id,
-    });
-  }
-
-  if (reminderRows.length > 0) {
-    await admin.from("reminders").insert(reminderRows);
+    await admin
+      .from("whatsapp_announcement_recipients")
+      .update({
+        delivery_mode: res.deliveryMode,
+        template_name: res.templateName,
+        wa_message_id: res.messageId ?? null,
+        status: res.ok ? "SENT" : "FAILED",
+        error_message: res.ok ? null : (res.error ?? "Retry failed."),
+        attempt_count: (row.attempt_count ?? 0) + 1,
+        last_attempted_at: nowIso,
+        updated_at: nowIso,
+      })
+      .eq("id", row.id);
   }
 
   await admin.from("audit_logs").insert({
     user_id: owner.id,
-    action: "holiday.announced",
-    entity_type: "gym_settings",
-    details: {
-      days,
-      start_date: startDate,
-      reopen_date: reopenDate,
-      reason: reason || null,
-      total_active_users: targetList.length,
-      sent_count: sentCount,
-      queued_count: queuedCount,
-      failed_count: failedCount,
-    },
+    action: "announcement.retried",
+    entity_type: "whatsapp_announcements",
+    entity_id: announcementId,
+    details: { retried: failedRows.length, sentCount, failedCount },
   });
 
-  revalidatePath("/reminders");
   revalidatePath("/settings");
-
   return {
-    totalActiveUsers: targetList.length,
+    announcementId,
     sentCount,
-    queuedCount,
     failedCount,
-    configured,
+    warning: firstError,
   };
 }

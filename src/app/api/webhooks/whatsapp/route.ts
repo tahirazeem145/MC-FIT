@@ -100,10 +100,16 @@ export async function POST(request: Request) {
             "Delivery failed at WhatsApp.";
         }
 
-        await admin
-          .from("whatsapp_messages")
-          .update(updateFields)
-          .eq("wa_message_id", st.id);
+        await Promise.all([
+          admin
+            .from("whatsapp_messages")
+            .update(updateFields)
+            .eq("wa_message_id", st.id),
+          admin
+            .from("whatsapp_announcement_recipients")
+            .update(updateFields)
+            .eq("wa_message_id", st.id),
+        ]);
       }
     }
   }
