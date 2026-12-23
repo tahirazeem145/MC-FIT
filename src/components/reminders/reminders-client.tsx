@@ -1,11 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, History, Info, MessageCircle, Send } from "lucide-react";
+import {
+  Bell,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  History,
+  Info,
+  MessageCircle,
+  Receipt,
+  Search,
+  Send,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,10 +31,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/shared/empty-state";
-import { logManualReminderAction } from "@/lib/reminders/actions";
+import {
+  confirmReminderSentManuallyAction,
+  logManualReminderAction,
+} from "@/lib/reminders/actions";
 import type {
+  ReceiptAwaitingShareItem,
   ReminderCandidate,
   ReminderHistoryItem,
+  RemindersPageData,
 } from "@/lib/reminders/queries";
 import {
   buildWhatsAppUrl,
@@ -31,37 +49,74 @@ import {
 import { cn } from "@/lib/utils";
 
 interface RemindersClientProps {
+  stats: RemindersPageData["stats"];
   candidates: ReminderCandidate[];
+  receiptsAwaiting: ReceiptAwaitingShareItem[];
   history: ReminderHistoryItem[];
   autoRemindersEnabled: boolean;
 }
 
+type CategoryFilter =
+  | "all"
+  | "expiring_3d"
+  | "expiring_tomorrow"
+  | "expired"
+  | "payment_due";
+
 export function RemindersClient({
+  stats,
   candidates,
+  receiptsAwaiting,
   history,
   autoRemindersEnabled,
 }: RemindersClientProps) {
   const router = useRouter();
-  const [filter, setFilter] = useState<
-    "all" | "expiring" | "expired" | "payment_due"
-  >("all");
+  const [filter, setFilter] = useState<CategoryFilter>("all");
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<ReminderCandidate | null>(null);
   const [messageText, setMessageText] = useState("");
+  const [activeReminderId, setActiveReminderId] = useState<string | null>(null);
+  const [openedWhatsApp, setOpenedWhatsApp] = useState(false);
   const [sending, setSending] = useState(false);
 
-  const filtered = candidates.filter(
-    (c) => filter === "all" || c.category === filter
+  const q = search.trim().toLowerCase();
+
+  const filteredCandidates = candidates.filter((c) => {
+    const matchesCategory = filter === "all" || c.category === filter;
+    const matchesSearch =
+      !q ||
+      c.member_name.toLowerCase().includes(q) ||
+      c.member_phone.includes(q);
+    return matchesCategory && matchesSearch;
+  });
+
+  const filteredReceipts = receiptsAwaiting.filter(
+    (r) =>
+      !q ||
+      r.member_name.toLowerCase().includes(q) ||
+      r.member_phone.includes(q) ||
+      r.bill_number.toLowerCase().includes(q)
+  );
+
+  const filteredHistory = history.filter(
+    (h) =>
+      !q ||
+      h.member_name.toLowerCase().includes(q) ||
+      h.member_phone.includes(q)
   );
 
   function openCompose(candidate: ReminderCandidate) {
     setSelected(candidate);
     setMessageText(candidate.default_message);
+    setActiveReminderId(candidate.reminder_id);
+    setOpenedWhatsApp(false);
   }
 
-  async function handleSendWhatsApp() {
+  async function handleOpenWhatsApp() {
     if (!selected) return;
     setSending(true);
     const res = await logManualReminderAction({
+      reminder_id: activeReminderId,
       member_id: selected.member_id,
       membership_id: selected.membership_id,
       reminder_type: selected.reminder_type,
@@ -74,63 +129,180 @@ export function RemindersClient({
       return;
     }
 
+    if (res.reminderId) {
+      setActiveReminderId(res.reminderId);
+    }
+
     const url = buildWhatsAppUrl(selected.member_phone, messageText);
     window.open(url, "_blank", "noopener,noreferrer");
-    toast.success("WhatsApp opened and reminder logged as 'Opened'.");
+    setOpenedWhatsApp(true);
+    toast.info(
+      "WhatsApp opened (status: Prepared). Confirm below after sending."
+    );
+  }
+
+  async function handleConfirmSentManually() {
+    if (!activeReminderId) return;
+    setSending(true);
+    const res = await confirmReminderSentManuallyAction(activeReminderId);
+    setSending(false);
+
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+
+    toast.success("Reminder marked as Sent Manually.");
     setSelected(null);
     router.refresh();
+  }
+
+  function renderStatusBadge(status: ReminderCandidate["status"]) {
+    const map: Record<ReminderCandidate["status"], { label: string; cls: string }> = {
+      pending: {
+        label: "Pending",
+        cls: "bg-[#F59E0B]/15 text-[#FCD34D]",
+      },
+      prepared: {
+        label: "Prepared",
+        cls: "bg-[#E0E7FF]/15 text-[#E0E7FF]",
+      },
+      sent_manually: {
+        label: "Sent Manually",
+        cls: "bg-[#10B981]/15 text-[#34D399]",
+      },
+      expired: {
+        label: "Expired",
+        cls: "bg-[#E11D48]/15 text-[#FDA4AF]",
+      },
+    };
+    const item = map[status] ?? {
+      label: String(status).replace(/_/g, " "),
+      cls: "bg-[#161923] text-[#94A3B8]",
+    };
+    return <Badge className={item.cls}>{item.label}</Badge>;
   }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
-          WhatsApp Reminders
+          WhatsApp Automation &amp; Reminders
         </h1>
         <p className="text-sm text-[#94A3B8]">
-          Send expiry and pending payment reminders via WhatsApp and track
-          communication history
+          Zero-API-cost, staff-reviewed WhatsApp click-to-chat workflow for
+          payment receipts and expiry reminders
         </p>
       </div>
 
-      {/* Honest status banner */}
-      <div className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-[#11131C]/95 p-4 text-xs text-[#94A3B8] shadow-xs">
+      {/* Zero-Cost Honest Status Banner */}
+      <div className="flex items-start gap-3 rounded-2xl border border-[#262B3D] bg-[#11131C]/95 p-4 text-xs text-[#94A3B8]">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F97316]" />
         <div>
           <p className="font-semibold text-[#F8FAFC]">
-            Manual WhatsApp Click-to-Chat Active · Automated Cloud API:{" "}
-            {autoRemindersEnabled ? "Queuing Enabled" : "Off"}
+            Zero-Cost Staff-Controlled WhatsApp (wa.me) · Daily Expiry Scan:{" "}
+            {autoRemindersEnabled ? "Enabled (IST)" : "Off"}
           </p>
           <p className="mt-0.5">
-            Clicking &ldquo;Send WhatsApp&rdquo; opens WhatsApp with a
-            prefilled message and logs the attempt as <em>Opened</em>. Official
-            WhatsApp Business Cloud API delivery tracking requires Meta API
-            credentials in environment variables.
+            All messages open in official WhatsApp (wa.me) so staff review and
+            send manually with zero per-message fees. Status updates to{" "}
+            <em>Sent Manually</em> only after staff confirms.
           </p>
         </div>
       </div>
 
+      {/* WhatsApp Automation KPI Summary */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+            Total Pending
+          </p>
+          <p className="mt-1.5 text-2xl font-extrabold text-[#F8FAFC]">
+            {stats.totalPending}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+            Expiring in 3 Days
+          </p>
+          <p className="mt-1.5 text-2xl font-extrabold text-[#F97316]">
+            {stats.expiring3Days}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+            Expiring Tomorrow
+          </p>
+          <p className="mt-1.5 text-2xl font-extrabold text-[#FCD34D]">
+            {stats.expiringTomorrow}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+            Expired
+          </p>
+          <p className="mt-1.5 text-2xl font-extrabold text-[#E11D48]">
+            {stats.expiredCount}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+            Receipts Awaiting
+          </p>
+          <p className="mt-1.5 text-2xl font-extrabold text-[#8B5CF6]">
+            {stats.receiptsAwaitingCount}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+            Sent Manually
+          </p>
+          <p className="mt-1.5 text-2xl font-extrabold text-[#10B981]">
+            {stats.sentManuallyCount}
+          </p>
+        </Card>
+      </div>
+
+      {/* Search */}
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
+        <Input
+          placeholder="Search by customer name, phone, or bill #..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
       <Tabs defaultValue="send">
-        <TabsList>
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
           <TabsTrigger value="send">
-            Action Needed ({candidates.length})
+            Expiry &amp; Due Reminders ({filteredCandidates.length})
+          </TabsTrigger>
+          <TabsTrigger value="receipts">
+            Receipts Awaiting Sharing ({filteredReceipts.length})
           </TabsTrigger>
           <TabsTrigger value="history">
-            Reminder History ({history.length})
+            Reminder History ({filteredHistory.length})
           </TabsTrigger>
         </TabsList>
 
+        {/* Tab 1: Expiry & Due Reminders */}
         <TabsContent value="send" className="mt-4 space-y-4">
-          <div className="flex flex-wrap gap-1 rounded-lg bg-[#161923] p-1 sm:w-fit">
+          <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#262B3D] bg-[#161923] p-1 sm:w-fit">
             {[
               { id: "all", label: `All (${candidates.length})` },
               {
-                id: "expiring",
-                label: `Expiring Soon (${candidates.filter((c) => c.category === "expiring").length})`,
+                id: "expiring_3d",
+                label: `3 Days (${stats.expiring3Days})`,
+              },
+              {
+                id: "expiring_tomorrow",
+                label: `Tomorrow (${stats.expiringTomorrow})`,
               },
               {
                 id: "expired",
-                label: `Expired (${candidates.filter((c) => c.category === "expired").length})`,
+                label: `Expired (${stats.expiredCount})`,
               },
               {
                 id: "payment_due",
@@ -140,15 +312,11 @@ export function RemindersClient({
               <button
                 key={opt.id}
                 type="button"
-                onClick={() =>
-                  setFilter(
-                    opt.id as "all" | "expiring" | "expired" | "payment_due"
-                  )
-                }
+                onClick={() => setFilter(opt.id as CategoryFilter)}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-xs font-semibold transition",
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
                   filter === opt.id
-                    ? "bg-[#161923] text-white shadow-xs"
+                    ? "bg-[#F97316] text-white shadow-xs"
                     : "text-[#94A3B8] hover:text-[#F8FAFC]"
                 )}
               >
@@ -157,17 +325,17 @@ export function RemindersClient({
             ))}
           </div>
 
-          {filtered.length === 0 ? (
+          {filteredCandidates.length === 0 ? (
             <EmptyState
               icon={Bell}
-              title="No reminders needed"
-              description="No members match this reminder category right now."
+              title="No reminders found"
+              description="No members match this filter or search query."
             />
           ) : (
-            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
+            <Card>
               <CardContent className="p-0">
                 <div className="divide-y divide-[#262B3D]">
-                  {filtered.map((item) => (
+                  {filteredCandidates.map((item) => (
                     <div
                       key={`${item.membership_id}-${item.reminder_type}`}
                       className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -177,18 +345,13 @@ export function RemindersClient({
                           <p className="font-semibold text-[#F8FAFC]">
                             {item.member_name}
                           </p>
-                          <span className="text-xs text-[#94A3B8]">
+                          <span className="font-mono text-xs text-[#94A3B8]">
                             {item.member_phone}
                           </span>
+                          {renderStatusBadge(item.status)}
                           <Badge
-                            className={cn(
-                              "text-[10px]",
-                              item.category === "expired"
-                                ? "bg-[#E11D48]/15 text-[#E11D48] hover:bg-[#E11D48]/15"
-                                : item.category === "expiring"
-                                  ? "bg-[#F59E0B]/15 text-[#FCD34D] hover:bg-[#F59E0B]/15"
-                                  : "bg-orange-100 text-[#F97316] hover:bg-orange-100"
-                            )}
+                            variant="outline"
+                            className="border-[#262B3D] text-[10px] text-[#E0E7FF]"
                           >
                             {item.category === "payment_due"
                               ? `Due ${formatINR(item.outstanding_amount)}`
@@ -202,14 +365,35 @@ export function RemindersClient({
                         </p>
                       </div>
 
-                      <Button
-                        size="sm"
-                        onClick={() => openCompose(item)}
-                        className="h-11 w-full shrink-0 bg-[#16A34A] text-white hover:bg-emerald-700 sm:h-9 sm:w-auto"
-                      >
-                        <MessageCircle className="mr-1.5 h-4 w-4" />
-                        Send WhatsApp
-                      </Button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {item.reminder_id && item.status === "prepared" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={async () => {
+                              const r = await confirmReminderSentManuallyAction(
+                                item.reminder_id!
+                              );
+                              if (!r.error) {
+                                toast.success("Marked as Sent Manually.");
+                                router.refresh();
+                              }
+                            }}
+                            className="h-9 border-[#F97316]/50 text-[#F97316]"
+                          >
+                            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                            Confirm Sent
+                          </Button>
+                        ) : null}
+                        <Button
+                          size="sm"
+                          onClick={() => openCompose(item)}
+                          className="h-10 w-full shrink-0 rounded-full bg-[#10B981] px-4 text-white hover:bg-[#059669] sm:h-9 sm:w-auto"
+                        >
+                          <MessageCircle className="mr-1.5 h-4 w-4" />
+                          Send on WhatsApp
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -218,87 +402,113 @@ export function RemindersClient({
           )}
         </TabsContent>
 
-        <TabsContent value="history" className="mt-4">
-          {history.length === 0 ? (
+        {/* Tab 2: Receipts Awaiting Sharing */}
+        <TabsContent value="receipts" className="mt-4">
+          {filteredReceipts.length === 0 ? (
             <EmptyState
-              icon={History}
-              title="No reminder history yet"
-              description="Sent or queued reminders will be logged here."
+              icon={Receipt}
+              title="All receipts shared"
+              description="Every generated payment receipt has been shared on WhatsApp."
             />
           ) : (
-            <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
+            <Card>
               <CardContent className="p-0">
-                {/* Mobile Card List */}
-                <div className="divide-y divide-[#262B3D] md:hidden">
-                  {history.map((h) => (
-                    <div key={h.id} className="space-y-2 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
+                <div className="divide-y divide-[#262B3D]">
+                  {filteredReceipts.map((r) => (
+                    <div
+                      key={r.bill_id}
+                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-[#F97316]">
+                            {r.bill_number}
+                          </span>
                           <p className="font-semibold text-[#F8FAFC]">
-                            {h.member_name}
+                            {r.member_name}
                           </p>
-                          <p className="text-xs text-[#94A3B8]">
-                            {h.member_phone} · {h.reminder_type.replace("_", " ")}
-                          </p>
+                          <span className="font-mono text-xs text-[#94A3B8]">
+                            {r.member_phone}
+                          </span>
+                          <Badge className="bg-[#F59E0B]/15 text-[#FCD34D]">
+                            <Clock className="mr-1 h-3 w-3" />
+                            Awaiting Share
+                          </Badge>
                         </div>
-                        <Badge variant="outline" className="text-xs capitalize">
-                          {h.delivery_status}
-                        </Badge>
+                        <p className="text-xs text-[#94A3B8]">
+                          {r.plan_name} · {formatINR(r.amount)} ·{" "}
+                          {formatDisplayDate(r.payment_date)}
+                        </p>
                       </div>
-                      <p className="line-clamp-2 text-xs text-[#94A3B8]">
-                        {h.message_body}
-                      </p>
-                      <p className="text-[11px] text-[#94A3B8]">
-                        {h.sent_by_name} · {formatDisplayDate(h.sent_at)}
-                      </p>
+
+                      <Link href={`/payments/bills/${r.bill_id}`}>
+                        <Button
+                          size="sm"
+                          className="h-10 w-full rounded-full bg-[#10B981] px-4 text-white hover:bg-[#059669] sm:h-9 sm:w-auto"
+                        >
+                          <MessageCircle className="mr-1.5 h-4 w-4" />
+                          Share Receipt on WhatsApp
+                        </Button>
+                      </Link>
                     </div>
                   ))}
                 </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
 
-                {/* Desktop Table */}
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-[#262B3D] bg-[#161923]/60 text-xs uppercase text-[#94A3B8]">
-                        <th className="px-5 py-3.5 font-semibold">Member</th>
-                        <th className="px-5 py-3.5 font-semibold">Type</th>
-                        <th className="px-5 py-3.5 font-semibold">Message</th>
-                        <th className="px-5 py-3.5 font-semibold">Sent By</th>
-                        <th className="px-5 py-3.5 font-semibold">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#262B3D]">
-                      {history.map((h) => (
-                        <tr key={h.id} className="hover:bg-[#161923]">
-                          <td className="px-5 py-3.5">
-                            <p className="font-semibold text-[#F8FAFC]">
-                              {h.member_name}
-                            </p>
-                            <p className="text-xs text-[#94A3B8]">
-                              {h.member_phone}
-                            </p>
-                          </td>
-                          <td className="px-5 py-3.5 text-xs capitalize text-[#E0E7FF]">
-                            {h.reminder_type.replace("_", " ")}
-                          </td>
-                          <td className="max-w-xs truncate px-5 py-3.5 text-xs text-[#94A3B8]">
-                            {h.message_body}
-                          </td>
-                          <td className="px-5 py-3.5 text-xs text-[#94A3B8]">
-                            {h.sent_by_name}
-                            <p className="text-[11px] text-[#94A3B8]">
-                              {formatDisplayDate(h.sent_at)}
-                            </p>
-                          </td>
-                          <td className="px-5 py-3.5">
-                            <Badge variant="outline" className="text-xs capitalize">
-                              {h.delivery_status}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+        {/* Tab 3: Reminder History */}
+        <TabsContent value="history" className="mt-4">
+          {filteredHistory.length === 0 ? (
+            <EmptyState
+              icon={History}
+              title="No reminder history yet"
+              description="Prepared and manually sent reminders will be logged here."
+            />
+          ) : (
+            <Card>
+              <CardContent className="p-0">
+                <div className="divide-y divide-[#262B3D]">
+                  {filteredHistory.map((h) => (
+                    <div key={h.id} className="space-y-1.5 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-[#F8FAFC]">
+                            {h.member_name}
+                          </span>
+                          <span className="font-mono text-xs text-[#94A3B8]">
+                            {h.member_phone}
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className="border-[#262B3D] text-[10px] uppercase text-[#94A3B8]"
+                          >
+                            {h.reminder_type.replace(/_/g, " ")}
+                          </Badge>
+                        </div>
+                        <Badge
+                          className={cn(
+                            "text-[10px] uppercase",
+                            h.delivery_status === "sent_manually"
+                              ? "bg-[#10B981]/15 text-[#34D399]"
+                              : h.delivery_status === "prepared" ||
+                                  h.delivery_status === "opened"
+                                ? "bg-[#E0E7FF]/15 text-[#E0E7FF]"
+                                : h.delivery_status === "expired"
+                                  ? "bg-[#E11D48]/15 text-[#FDA4AF]"
+                                  : "bg-[#F59E0B]/15 text-[#FCD34D]"
+                          )}
+                        >
+                          {h.delivery_status.replace(/_/g, " ")}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-[#94A3B8]">{h.message_body}</p>
+                      <p className="text-[11px] text-[#94A3B8]">
+                        {formatDisplayDate(h.sent_at)} · By {h.sent_by_name}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>
@@ -306,47 +516,57 @@ export function RemindersClient({
         </TabsContent>
       </Tabs>
 
-      {/* Compose & Send WhatsApp Dialog */}
+      {/* Compose & Manual Confirmation Dialog */}
       <Dialog
         open={Boolean(selected)}
         onOpenChange={(open) => {
           if (!open) setSelected(null);
         }}
       >
-        <DialogContent className="sm:max-w-[480px]">
+        <DialogContent className="border-[#262B3D] bg-[#11131C] text-[#F8FAFC] sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>
-              Send WhatsApp to {selected?.member_name}
-            </DialogTitle>
-            <DialogDescription>
-              Review or customize the message before opening WhatsApp.
+            <DialogTitle>Review &amp; Send WhatsApp Reminder</DialogTitle>
+            <DialogDescription className="text-[#94A3B8]">
+              Review the message for{" "}
+              <strong className="text-[#F8FAFC]">{selected?.member_name}</strong>{" "}
+              ({selected?.member_phone}), send in WhatsApp, then confirm.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2">
+
+          <div className="space-y-2 py-2">
             <Textarea
               rows={5}
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
             />
+            <p className="text-[11px] text-[#94A3B8]">
+              Zero API cost: opens official wa.me click-to-chat. Staff must send
+              manually in WhatsApp.
+            </p>
           </div>
-          <DialogFooter>
+
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
             <Button
               type="button"
-              variant="outline"
-              onClick={() => setSelected(null)}
-              disabled={sending}
+              disabled={sending || messageText.trim().length < 3}
+              onClick={handleOpenWhatsApp}
+              className="h-11 w-full rounded-full bg-[#10B981] font-semibold text-white hover:bg-[#059669]"
             >
-              Cancel
+              <ExternalLink className="mr-1.5 h-4 w-4" />
+              {sending ? "Opening..." : "Open WhatsApp (wa.me)"}
             </Button>
-            <Button
-              type="button"
-              disabled={sending || !messageText.trim()}
-              onClick={handleSendWhatsApp}
-              className="bg-[#16A34A] text-white hover:bg-emerald-700"
-            >
-              <Send className="mr-1.5 h-4 w-4" />
-              {sending ? "Opening..." : "Open WhatsApp & Log"}
-            </Button>
+            {openedWhatsApp && activeReminderId ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={sending}
+                onClick={handleConfirmSentManually}
+                className="h-10 w-full rounded-full border-[#F97316]/50 bg-[#F97316]/15 font-semibold text-[#F97316] hover:bg-[#F97316]/25"
+              >
+                <Send className="mr-1.5 h-4 w-4" />
+                Confirm: I Sent This Reminder on WhatsApp
+              </Button>
+            ) : null}
           </DialogFooter>
         </DialogContent>
       </Dialog>

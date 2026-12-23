@@ -27,6 +27,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
     recentRegistrations,
     recentPayments,
     monthlyCollections,
+    whatsappAutomation,
   } = data;
 
   const currentMonth = monthlyCollections[monthlyCollections.length - 1];
@@ -381,6 +382,98 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Zero-Cost WhatsApp Automation Summary */}
+      <Card>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
+          <div>
+            <CardTitle className="text-base font-bold text-[#F8FAFC]">
+              WhatsApp Automation (Zero API Cost)
+            </CardTitle>
+            <p className="text-xs text-[#94A3B8]">
+              Staff-controlled click-to-chat receipts &amp; expiry reminders
+            </p>
+          </div>
+          <Link href="/reminders">
+            <Button
+              size="sm"
+              className="rounded-full bg-[#10B981] px-4 text-xs font-semibold text-white hover:bg-[#059669]"
+            >
+              Open WhatsApp Queue →
+            </Button>
+          </Link>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <Link
+              href="/reminders"
+              className="rounded-xl border border-[#262B3D] bg-[#161923] p-3.5 transition hover:border-[#F97316]/50"
+            >
+              <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                Pending Reminders
+              </p>
+              <p className="mt-1 text-xl font-extrabold text-[#F8FAFC]">
+                {whatsappAutomation.pendingReminders}
+              </p>
+            </Link>
+            <Link
+              href="/reminders"
+              className="rounded-xl border border-[#262B3D] bg-[#161923] p-3.5 transition hover:border-[#F97316]/50"
+            >
+              <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                Expiring in 3 Days
+              </p>
+              <p className="mt-1 text-xl font-extrabold text-[#F97316]">
+                {whatsappAutomation.expiring3Days}
+              </p>
+            </Link>
+            <Link
+              href="/reminders"
+              className="rounded-xl border border-[#262B3D] bg-[#161923] p-3.5 transition hover:border-[#F97316]/50"
+            >
+              <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                Expiring Tomorrow
+              </p>
+              <p className="mt-1 text-xl font-extrabold text-[#FCD34D]">
+                {whatsappAutomation.expiringTomorrow}
+              </p>
+            </Link>
+            <Link
+              href="/reminders"
+              className="rounded-xl border border-[#262B3D] bg-[#161923] p-3.5 transition hover:border-[#F97316]/50"
+            >
+              <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                Expired
+              </p>
+              <p className="mt-1 text-xl font-extrabold text-[#E11D48]">
+                {whatsappAutomation.expiredCount}
+              </p>
+            </Link>
+            <Link
+              href="/reminders"
+              className="rounded-xl border border-[#262B3D] bg-[#161923] p-3.5 transition hover:border-[#F97316]/50"
+            >
+              <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                Receipts Awaiting
+              </p>
+              <p className="mt-1 text-xl font-extrabold text-[#8B5CF6]">
+                {whatsappAutomation.receiptsAwaitingSharing}
+              </p>
+            </Link>
+            <Link
+              href="/reminders"
+              className="rounded-xl border border-[#262B3D] bg-[#161923] p-3.5 transition hover:border-[#F97316]/50"
+            >
+              <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                Sent Manually
+              </p>
+              <p className="mt-1 text-xl font-extrabold text-[#10B981]">
+                {whatsappAutomation.sentManuallyCount}
+              </p>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

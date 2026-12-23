@@ -8,7 +8,9 @@ export default async function RemindersPage() {
 
   return (
     <RemindersClient
+      stats={data.stats}
       candidates={data.candidates}
+      receiptsAwaiting={data.receiptsAwaiting}
       history={data.history}
       autoRemindersEnabled={data.autoRemindersEnabled}
     />

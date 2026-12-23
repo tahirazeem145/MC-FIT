@@ -56,6 +56,14 @@ export interface OwnerDashboardData {
   recentRegistrations: RecentRegistrationItem[];
   recentPayments: RecentPaymentItem[];
   monthlyCollections: MonthlyCollectionPoint[];
+  whatsappAutomation: {
+    pendingReminders: number;
+    expiring3Days: number;
+    expiringTomorrow: number;
+    expiredCount: number;
+    receiptsAwaitingSharing: number;
+    sentManuallyCount: number;
+  };
 }
 
 export interface TrainerDashboardData {
@@ -99,6 +107,8 @@ export async function getOwnerDashboardData(): Promise<OwnerDashboardData> {
     { data: financials },
     { data: payments },
     { data: adjustments },
+    { count: receiptsAwaitingCount },
+    { count: sentManuallyCount },
   ] = await Promise.all([
     supabase
       .from("members")
@@ -121,6 +131,14 @@ export async function getOwnerDashboardData(): Promise<OwnerDashboardData> {
       .from("payment_adjustments")
       .select("amount, created_at")
       .gte("created_at", `${monthStartIST}T00:00:00+05:30`),
+    supabase
+      .from("bills")
+      .select("id", { count: "exact", head: true })
+      .is("receipt_shared_at", null),
+    supabase
+      .from("reminders")
+      .select("id", { count: "exact", head: true })
+      .eq("delivery_status", "sent_manually"),
   ]);
 
   const activeMemberList = members ?? [];
@@ -269,6 +287,18 @@ export async function getOwnerDashboardData(): Promise<OwnerDashboardData> {
     recentRegistrations,
     recentPayments,
     monthlyCollections: Array.from(monthBuckets.values()),
+    whatsappAutomation: {
+      pendingReminders: expiringCount + expiredCount + pendingRows.length,
+      expiring3Days: expiryAlerts.filter(
+        (a) => a.daysRemaining >= 2 && a.daysRemaining <= 3
+      ).length,
+      expiringTomorrow: expiryAlerts.filter(
+        (a) => a.daysRemaining >= 0 && a.daysRemaining <= 1
+      ).length,
+      expiredCount,
+      receiptsAwaitingSharing: receiptsAwaitingCount ?? 0,
+      sentManuallyCount: sentManuallyCount ?? 0,
+    },
   };
 }
 

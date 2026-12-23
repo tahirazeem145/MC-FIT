@@ -39,7 +39,7 @@ test.describe("Trainer Operational Flow & Security Restrictions", () => {
 
     await page.goto("/reminders");
     await expect(
-      page.getByRole("heading", { name: "WhatsApp Reminders" })
+      page.getByRole("heading", { name: /WhatsApp Automation & Reminders/i })
     ).toBeVisible();
   });
 });

@@ -10,7 +10,7 @@ import {
   type RegisterCompleteMemberValues,
 } from "@/lib/members/schemas";
 import { USER_ROLES } from "@/lib/constants";
-import { dispatchPaymentReceiptWhatsApp } from "@/lib/whatsapp/receipt-dispatch";
+import { ensureReceiptPdfStored } from "@/lib/receipts/storage";
 
 export interface MemberActionResult {
   error?: string;
@@ -225,7 +225,7 @@ export async function registerCompleteMemberAction(
   };
 
   if (result.bill_id && !result.duplicate) {
-    await dispatchPaymentReceiptWhatsApp({ billId: result.bill_id });
+    await ensureReceiptPdfStored(result.bill_id);
   }
 
   revalidatePath("/members");

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentStaff } from "@/lib/auth/get-current-user";
-import { dispatchPaymentReceiptWhatsApp } from "@/lib/whatsapp/receipt-dispatch";
+import { ensureReceiptPdfStored } from "@/lib/receipts/storage";
 
 export async function POST(
   _request: Request,
@@ -25,45 +25,17 @@ export async function POST(
     return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
   }
 
-  const result = await dispatchPaymentReceiptWhatsApp({
-    billId: bill.id,
-    isRetry: true,
-  });
-
-  if (!result.configured) {
-    return NextResponse.json({
-      configured: false,
-      sent: false,
-      billNumber: bill.bill_number,
-    });
-  }
-
-  if (result.status === "SKIPPED_NO_CONSENT") {
+  const stored = await ensureReceiptPdfStored(bill.id);
+  if (!stored.ok || !stored.signedUrl) {
     return NextResponse.json(
-      {
-        configured: true,
-        sent: false,
-        error: "Member opted out of WhatsApp receipts.",
-      },
-      { status: 400 }
-    );
-  }
-
-  if (result.status === "FAILED") {
-    return NextResponse.json(
-      {
-        configured: true,
-        sent: false,
-        error: result.error ?? "Failed to send PDF via WhatsApp Cloud API.",
-      },
-      { status: 502 }
+      { error: stored.error ?? "Failed to generate receipt link." },
+      { status: 500 }
     );
   }
 
   return NextResponse.json({
-    configured: true,
-    sent: true,
-    messageId: result.messageId,
     billNumber: bill.bill_number,
+    signedUrl: stored.signedUrl,
+    storagePath: stored.storagePath,
   });
 }

@@ -2,19 +2,20 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  AlertCircle,
   ArrowLeft,
+  CheckCircle2,
   Download,
+  ExternalLink,
   Loader2,
   MessageCircle,
   Printer,
-  Send,
-  Share2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -23,8 +24,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { markReceiptSharedAction } from "@/lib/payments/actions";
 import type { BillSnapshot } from "@/types/bill";
-import { formatDisplayDate, formatINR } from "@/lib/utils/format";
+import {
+  buildWhatsAppUrl,
+  formatDisplayDate,
+  formatINR,
+} from "@/lib/utils/format";
 
 function normalizeWhatsAppDisplay(phone: string): string {
   const digits = phone.replace(/\D/g, "");
@@ -39,94 +45,76 @@ export function ReceiptViewClient({
   billId: string;
   data: BillSnapshot;
 }) {
+  const router = useRouter();
+  const [preparing, setPreparing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [notConfigured, setNotConfigured] = useState(false);
-  const [canNativeShare, setCanNativeShare] = useState(false);
-  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
+  const [messageText, setMessageText] = useState("");
+  const [openedWhatsApp, setOpenedWhatsApp] = useState(false);
+  const [markingShared, setMarkingShared] = useState(false);
 
   const detectedPhone = normalizeWhatsAppDisplay(data.member_phone);
 
-  function handleOpenPrompt() {
-    setNotConfigured(false);
-    setConfirmOpen(true);
-  }
-
-  async function ensurePdfBlob(): Promise<Blob | null> {
-    if (pdfBlob) return pdfBlob;
-    const res = await fetch(`/api/receipts/${billId}`);
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    setPdfBlob(blob);
-    if (
-      typeof navigator !== "undefined" &&
-      typeof navigator.canShare === "function" &&
-      typeof navigator.share === "function"
-    ) {
-      const testFile = new File([blob], `${data.bill_number}.pdf`, {
-        type: "application/pdf",
-      });
-      setCanNativeShare(navigator.canShare({ files: [testFile] }));
-    }
-    return blob;
-  }
-
-  async function handleConfirmSendPdf() {
-    setSending(true);
+  async function handleOpenShareDialog() {
+    setPreparing(true);
+    setOpenedWhatsApp(false);
     try {
       const res = await fetch(`/api/receipts/${billId}/share`, {
         method: "POST",
       });
       const json = (await res.json().catch(() => ({}))) as {
-        configured?: boolean;
-        sent?: boolean;
-        to?: string;
+        signedUrl?: string;
         error?: string;
       };
 
-      if (!res.ok) {
-        throw new Error(json.error ?? "Failed to send PDF receipt.");
+      if (!res.ok || !json.signedUrl) {
+        throw new Error(json.error ?? "Could not prepare PDF receipt link.");
       }
 
-      if (json.configured && json.sent) {
-        toast.success(`PDF receipt sent to ${detectedPhone} on WhatsApp.`);
-        setConfirmOpen(false);
-        return;
-      }
+      const prefilled = [
+        `*${data.gym_name} — Payment Receipt*`,
+        `Hi ${data.member_name},`,
+        `Thank you for your payment of *${formatINR(data.current_payment)}* (${data.payment_method.toUpperCase()}).`,
+        `Bill No: *${data.bill_number}*`,
+        `Plan: ${data.plan_name} (${formatDisplayDate(data.start_date)} to ${formatDisplayDate(data.end_date)})`,
+        `Date: ${formatDisplayDate(data.payment_date)}`,
+        `Outstanding Balance: *${formatINR(data.outstanding_balance)}*`,
+        ``,
+        `Download your PDF Receipt (valid 30 days):`,
+        json.signedUrl,
+      ].join("\n");
 
-      // Cloud API credentials not yet configured: prepare PDF-only fallback
-      await ensurePdfBlob();
-      setNotConfigured(true);
-    } catch (error) {
+      setMessageText(prefilled);
+      setConfirmOpen(true);
+    } catch (err) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to send PDF receipt."
+        err instanceof Error ? err.message : "Failed to prepare receipt link."
       );
     } finally {
-      setSending(false);
+      setPreparing(false);
     }
   }
 
-  async function handleSharePdfOnlySheet() {
-    const blob = await ensurePdfBlob();
-    if (!blob) {
-      toast.error("Could not generate PDF file.");
+  function handleOpenWhatsApp() {
+    window.open(
+      buildWhatsAppUrl(data.member_phone, messageText),
+      "_blank",
+      "noopener,noreferrer"
+    );
+    setOpenedWhatsApp(true);
+    toast.info("WhatsApp opened. Review & send the message, then confirm below.");
+  }
+
+  async function handleMarkShared() {
+    setMarkingShared(true);
+    const res = await markReceiptSharedAction(billId);
+    setMarkingShared(false);
+    if (res.error) {
+      toast.error(res.error);
       return;
     }
-    const pdfFile = new File([blob], `${data.bill_number}.pdf`, {
-      type: "application/pdf",
-    });
-    try {
-      await navigator.share({
-        files: [pdfFile],
-      });
-      toast.success("PDF receipt shared.");
-      setConfirmOpen(false);
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        return;
-      }
-      toast.error("Could not open share sheet. Use Download PDF instead.");
-    }
+    toast.success("Receipt marked as shared on WhatsApp.");
+    setConfirmOpen(false);
+    router.refresh();
   }
 
   return (
@@ -160,121 +148,67 @@ export function ReceiptViewClient({
           </Button>
           <Button
             variant="outline"
-            onClick={handleOpenPrompt}
+            onClick={handleOpenShareDialog}
+            disabled={preparing}
             className="h-10 w-full rounded-full border-[#10B981]/50 bg-[#10B981]/15 px-4 font-semibold text-[#34D399] hover:bg-[#10B981]/25 sm:w-auto"
           >
-            <MessageCircle className="mr-1.5 h-4 w-4" />
-            Send PDF to WhatsApp
+            {preparing ? (
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+            ) : (
+              <MessageCircle className="mr-1.5 h-4 w-4" />
+            )}
+            {preparing ? "Preparing Link..." : "Share Receipt on WhatsApp"}
           </Button>
         </div>
       </div>
 
-      {/* Confirmation Prompt with Auto-Detected Member Phone (PDF-Only) */}
+      {/* Staff Review & Manual WhatsApp Share Dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="border-[#262B3D] bg-[#11131C] text-[#F8FAFC] sm:max-w-md">
+        <DialogContent className="border-[#262B3D] bg-[#11131C] text-[#F8FAFC] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-[#F8FAFC]">
               <MessageCircle className="h-5 w-5 text-[#10B981]" />
-              Send PDF Receipt via WhatsApp
+              Share Receipt on WhatsApp
             </DialogTitle>
             <DialogDescription className="text-[#94A3B8]">
-              Detected the member&apos;s phone number automatically. Only the{" "}
+              Review the message and expiring PDF link for{" "}
               <span className="font-semibold text-[#F8FAFC]">
-                {data.bill_number}.pdf
-              </span>{" "}
-              document will be sent (no text message).
+                {data.member_name} ({detectedPhone})
+              </span>
+              . Staff must review and send manually in WhatsApp.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 rounded-xl border border-[#262B3D] bg-[#161923] p-4 text-sm">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#94A3B8]">Member</span>
-              <span className="font-semibold text-[#F8FAFC]">
-                {data.member_name}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#94A3B8]">WhatsApp Number</span>
-              <span className="font-mono font-bold text-[#10B981]">
-                {detectedPhone}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#94A3B8]">PDF Attachment</span>
-              <span className="font-mono font-semibold text-[#F97316]">
-                {data.bill_number}.pdf ({formatINR(data.current_payment)})
-              </span>
-            </div>
-          </div>
-
-          {notConfigured ? (
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-3.5 text-xs text-[#FCD34D]">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <div className="space-y-1">
-                <p className="font-semibold">
-                  Meta WhatsApp Cloud API is not configured yet.
-                </p>
-                <p className="text-[#FDE68A]/90">
-                  Add{" "}
-                  <code className="rounded bg-black/30 px-1">
-                    WHATSAPP_ACCESS_TOKEN
-                  </code>{" "}
-                  and{" "}
-                  <code className="rounded bg-black/30 px-1">
-                    WHATSAPP_PHONE_NUMBER_ID
-                  </code>{" "}
-                  in Vercel environment variables to auto-send PDFs directly to{" "}
-                  {detectedPhone}.
-                </p>
-              </div>
-            </div>
-          ) : null}
+          <Textarea
+            rows={9}
+            value={messageText}
+            onChange={(e) => setMessageText(e.target.value)}
+            className="font-sans text-xs"
+          />
 
           <DialogFooter className="flex-col gap-2 sm:flex-col">
-            {!notConfigured ? (
+            <Button
+              type="button"
+              onClick={handleOpenWhatsApp}
+              className="h-11 w-full rounded-full bg-[#10B981] font-semibold text-white hover:bg-[#059669]"
+            >
+              <ExternalLink className="mr-2 h-4 w-4" />
+              Open WhatsApp ({detectedPhone})
+            </Button>
+            {openedWhatsApp ? (
               <Button
                 type="button"
-                onClick={handleConfirmSendPdf}
-                disabled={sending}
-                className="h-11 w-full rounded-full bg-[#10B981] font-semibold text-white hover:bg-[#059669]"
+                variant="outline"
+                disabled={markingShared}
+                onClick={handleMarkShared}
+                className="h-10 w-full rounded-full border-[#F97316]/50 bg-[#F97316]/15 font-semibold text-[#F97316] hover:bg-[#F97316]/25"
               >
-                {sending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="mr-2 h-4 w-4" />
-                )}
-                {sending
-                  ? `Sending PDF to ${detectedPhone}...`
-                  : `Send PDF to ${detectedPhone}`}
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                {markingShared
+                  ? "Saving..."
+                  : "Confirm: I Sent This Receipt on WhatsApp"}
               </Button>
-            ) : (
-              <>
-                {canNativeShare ? (
-                  <Button
-                    type="button"
-                    onClick={handleSharePdfOnlySheet}
-                    className="h-11 w-full rounded-full bg-[#10B981] font-semibold text-white hover:bg-[#059669]"
-                  >
-                    <Share2 className="mr-2 h-4 w-4" />
-                    Share PDF Only (Share Sheet)
-                  </Button>
-                ) : null}
-                <a
-                  href={`/api/receipts/${billId}`}
-                  className="block w-full"
-                  onClick={() => setConfirmOpen(false)}
-                >
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10 w-full rounded-full border-[#262B3D] bg-[#161923] text-[#F8FAFC] hover:bg-[#1E2331]"
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-                    Download {data.bill_number}.pdf
-                  </Button>
-                </a>
-              </>
-            )}
+            ) : null}
           </DialogFooter>
         </DialogContent>
       </Dialog>

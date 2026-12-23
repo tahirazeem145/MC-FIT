@@ -30,8 +30,7 @@ export interface PaymentBillRow {
   transaction_ref: string | null;
   payment_date: string;
   collected_by_name: string;
-  whatsapp_status: string | null;
-  whatsapp_error: string | null;
+  receipt_shared_at: string | null;
 }
 
 export interface UpiSettingsInfo {
@@ -55,7 +54,7 @@ export async function getPaymentsPageData(
   let paymentsQuery = supabase
     .from("payments")
     .select(
-      "id, membership_id, member_id, amount, payment_method, transaction_ref, payment_date, created_at, collector:profiles!payments_collected_by_fkey(full_name), member:members!payments_member_id_fkey(full_name, phone), membership:memberships!payments_membership_id_fkey(plan_name_snapshot), bill:bills(id, bill_number)"
+      "id, membership_id, member_id, amount, payment_method, transaction_ref, payment_date, created_at, collector:profiles!payments_collected_by_fkey(full_name), member:members!payments_member_id_fkey(full_name, phone), membership:memberships!payments_membership_id_fkey(plan_name_snapshot), bill:bills(id, bill_number, receipt_shared_at)"
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -64,7 +63,7 @@ export async function getPaymentsPageData(
     paymentsQuery = paymentsQuery.eq("collected_by", staff.id);
   }
 
-  const [{ data: pendingRows }, { data: members }, { data: paymentRows }, { data: settings }, { data: waRows }] =
+  const [{ data: pendingRows }, { data: members }, { data: paymentRows }, { data: settings }] =
     await Promise.all([
       supabase
         .from("membership_financials")
@@ -81,18 +80,7 @@ export async function getPaymentsPageData(
         .select("gym_name, upi_id, upi_qr_url")
         .eq("id", 1)
         .single(),
-      supabase
-        .from("whatsapp_messages")
-        .select("payment_id, status, error_message")
-        .eq("message_type", "payment_receipt"),
     ]);
-
-  const waMap = new Map(
-    (waRows ?? []).map((w) => [
-      w.payment_id,
-      { status: w.status as string, error: (w.error_message as string | null) ?? null },
-    ])
-  );
 
   const memberMap = new Map((members ?? []).map((m) => [m.id, m]));
 
@@ -139,8 +127,7 @@ export async function getPaymentsPageData(
       transaction_ref: p.transaction_ref,
       payment_date: p.payment_date,
       collected_by_name: collectorObj?.full_name ?? "Staff",
-      whatsapp_status: waMap.get(p.id)?.status ?? null,
-      whatsapp_error: waMap.get(p.id)?.error ?? null,
+      receipt_shared_at: billArr[0]?.receipt_shared_at ?? null,
     };
   });
 
