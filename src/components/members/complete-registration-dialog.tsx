@@ -264,9 +264,19 @@ export function CompleteRegistrationDialog({
     }
 
     if (res.billNumber) {
-      toast.success(
-        `Registration complete! Bill ${res.billNumber} generated.`
-      );
+      if (res.whatsappStatus === "SENT" || res.whatsappStatus === "ALREADY_SENT") {
+        toast.success(
+          `Registration complete! Bill ${res.billNumber} generated & PDF sent to WhatsApp.`
+        );
+      } else if (res.whatsappStatus === "FAILED") {
+        toast.warning(
+          `Registration complete! Bill ${res.billNumber} saved, but auto-WhatsApp failed (retry or share manually from Receipt).`
+        );
+      } else {
+        toast.success(
+          `Registration complete! Bill ${res.billNumber} generated.`
+        );
+      }
     } else {
       toast.success("Member registration completed!");
     }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/members/schemas";
 import { USER_ROLES } from "@/lib/constants";
 import { ensureReceiptPdfStored } from "@/lib/receipts/storage";
+import { dispatchPaymentReceiptWhatsApp } from "@/lib/whatsapp/receipt-dispatch";
 
 export interface MemberActionResult {
   error?: string;
@@ -162,6 +163,8 @@ export interface CompleteRegistrationResult {
   billId?: string | null;
   billNumber?: string | null;
   duplicate?: boolean;
+  whatsappStatus?: string;
+  whatsappError?: string;
 }
 
 export async function registerCompleteMemberAction(
@@ -224,8 +227,16 @@ export async function registerCompleteMemberAction(
     duplicate?: boolean;
   };
 
+  let whatsappStatus: string | undefined;
+  let whatsappError: string | undefined;
+
   if (result.bill_id && !result.duplicate) {
-    await ensureReceiptPdfStored(result.bill_id);
+    const [, waRes] = await Promise.all([
+      ensureReceiptPdfStored(result.bill_id),
+      dispatchPaymentReceiptWhatsApp({ billId: result.bill_id }),
+    ]);
+    whatsappStatus = waRes.status;
+    whatsappError = waRes.error;
   }
 
   revalidatePath("/members");
@@ -242,5 +253,7 @@ export async function registerCompleteMemberAction(
     billId: result.bill_id ?? null,
     billNumber: result.bill_number ?? null,
     duplicate: result.duplicate ?? false,
+    whatsappStatus,
+    whatsappError,
   };
 }

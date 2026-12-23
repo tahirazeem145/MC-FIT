@@ -2,15 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import {
   CreditCard,
+  MessageCircle,
   Plus,
   Receipt,
+  RefreshCw,
   RotateCcw,
   Search,
   Wallet,
 } from "lucide-react";
+import { toast } from "sonner";
+import { retryReceiptWhatsAppAction } from "@/lib/payments/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +43,7 @@ export function PaymentsClient({
   upiSettings,
   isOwner,
 }: PaymentsClientProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const paramMembership = searchParams.get("membership") ?? "";
   const paramMember = searchParams.get("member") ?? "";
@@ -60,8 +65,48 @@ export function PaymentsClient({
   const [selectedMembershipId, setSelectedMembershipId] =
     useState(initialMembershipId);
   const [adjustTarget, setAdjustTarget] = useState<PaymentBillRow | null>(null);
+  const [retryingBillId, setRetryingBillId] = useState<string | null>(null);
 
-  function renderReceiptShareBadge(sharedAt: string | null) {
+  async function handleRetryWhatsApp(billId: string, billNumber: string) {
+    setRetryingBillId(billId);
+    const res = await retryReceiptWhatsAppAction(billId);
+    setRetryingBillId(null);
+
+    if (res.status === "SENT" || res.status === "ALREADY_SENT") {
+      toast.success(`WhatsApp PDF receipt sent for ${billNumber}.`);
+    } else if (res.status === "SKIPPED_NO_CONSENT") {
+      toast.info("Member opted out of WhatsApp receipts.");
+    } else {
+      toast.error(res.error ?? "WhatsApp delivery failed.");
+    }
+    router.refresh();
+  }
+
+  function renderReceiptShareBadge(
+    sharedAt: string | null,
+    waStatus: string | null
+  ) {
+    if (waStatus === "DELIVERED" || waStatus === "READ" || waStatus === "SENT") {
+      return (
+        <Badge className="bg-[#10B981]/15 text-[#34D399]">
+          {waStatus}
+        </Badge>
+      );
+    }
+    if (waStatus === "FAILED") {
+      return (
+        <Badge className="bg-[#E11D48]/15 text-[#FDA4AF]">
+          FAILED
+        </Badge>
+      );
+    }
+    if (waStatus === "SKIPPED_NO_CONSENT") {
+      return (
+        <Badge className="bg-[#161923] text-[#94A3B8]">
+          Opted Out
+        </Badge>
+      );
+    }
     if (sharedAt) {
       return (
         <Badge className="bg-[#10B981]/15 text-[#34D399]">
@@ -427,10 +472,42 @@ export function PaymentsClient({
                             {p.collected_by_name}
                           </td>
                           <td className="px-5 py-3.5">
-                            {renderReceiptShareBadge(p.receipt_shared_at)}
+                            <div className="flex flex-col items-start gap-1">
+                              {renderReceiptShareBadge(
+                                p.receipt_shared_at,
+                                p.whatsapp_status
+                              )}
+                              {p.whatsapp_status === "FAILED" && p.whatsapp_error ? (
+                                <span
+                                  className="max-w-[160px] truncate text-[10px] text-[#FDA4AF]"
+                                  title={p.whatsapp_error}
+                                >
+                                  {p.whatsapp_error}
+                                </span>
+                              ) : null}
+                            </div>
                           </td>
                           <td className="px-5 py-3.5 text-right">
                             <div className="inline-flex items-center gap-1">
+                              {p.bill_id && p.whatsapp_status === "FAILED" ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={retryingBillId === p.bill_id}
+                                  onClick={() =>
+                                    handleRetryWhatsApp(p.bill_id!, p.bill_number)
+                                  }
+                                  title="Retry Auto WhatsApp PDF Receipt"
+                                  className="border-[#10B981]/40 text-[#34D399] hover:bg-[#10B981]/15"
+                                >
+                                  {retryingBillId === p.bill_id ? (
+                                    <RefreshCw className="mr-1 h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <MessageCircle className="mr-1 h-3.5 w-3.5" />
+                                  )}
+                                  Retry
+                                </Button>
+                              ) : null}
                               {p.bill_id ? (
                                 <Link href={`/payments/bills/${p.bill_id}`}>
                                   <Button variant="outline" size="sm">

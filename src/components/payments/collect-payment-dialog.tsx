@@ -111,9 +111,19 @@ export function CollectPaymentDialog({
       return;
     }
 
-    toast.success(
-      `Payment recorded! Bill ${res.billNumber ?? ""} generated.`
-    );
+    if (res.whatsappStatus === "SENT" || res.whatsappStatus === "ALREADY_SENT") {
+      toast.success(
+        `Payment recorded! Bill ${res.billNumber ?? ""} sent to WhatsApp.`
+      );
+    } else if (res.whatsappStatus === "FAILED") {
+      toast.warning(
+        `Payment recorded! Bill ${res.billNumber ?? ""} saved (auto-WhatsApp failed — retry or share manually).`
+      );
+    } else {
+      toast.success(
+        `Payment recorded! Bill ${res.billNumber ?? ""} generated.`
+      );
+    }
     onOpenChange(false);
     router.refresh();
   }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOwner, requireStaff } from "@/lib/auth/get-current-user";
 import { ensureReceiptPdfStored } from "@/lib/receipts/storage";
+import { dispatchPaymentReceiptWhatsApp } from "@/lib/whatsapp/receipt-dispatch";
 import {
   adjustmentSchema,
   collectPaymentSchema,
@@ -16,6 +17,8 @@ export interface CollectPaymentResult {
   billId?: string;
   billNumber?: string;
   duplicate?: boolean;
+  whatsappStatus?: string;
+  whatsappError?: string;
 }
 
 export async function collectPaymentAction(
@@ -51,8 +54,16 @@ export async function collectPaymentAction(
     duplicate: boolean;
   };
 
+  let whatsappStatus: string | undefined;
+  let whatsappError: string | undefined;
+
   if (result.bill_id && !result.duplicate) {
-    await ensureReceiptPdfStored(result.bill_id);
+    const [, waRes] = await Promise.all([
+      ensureReceiptPdfStored(result.bill_id),
+      dispatchPaymentReceiptWhatsApp({ billId: result.bill_id }),
+    ]);
+    whatsappStatus = waRes.status;
+    whatsappError = waRes.error;
   }
 
   revalidatePath("/payments");
@@ -65,7 +76,19 @@ export async function collectPaymentAction(
     billId: result.bill_id,
     billNumber: result.bill_number,
     duplicate: result.duplicate,
+    whatsappStatus,
+    whatsappError,
   };
+}
+
+export async function retryReceiptWhatsAppAction(billId: string) {
+  await requireStaff();
+  const res = await dispatchPaymentReceiptWhatsApp({
+    billId,
+    isRetry: true,
+  });
+  revalidatePath("/payments");
+  return res;
 }
 
 export async function markReceiptSharedAction(billId: string) {
