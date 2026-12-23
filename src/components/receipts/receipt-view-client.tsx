@@ -214,10 +214,10 @@ export function ReceiptViewClient({
       </Dialog>
 
       {/* Printable Receipt Card */}
-      <Card className="border-[#E5E5E5] bg-white text-[#111111] shadow-sm print:border-0 print:shadow-none">
+      <Card className="print:border-0 print:bg-white print:text-black print:shadow-none">
         <CardContent className="p-6 sm:p-10">
           {/* Header */}
-          <div className="flex flex-col justify-between gap-4 border-b-2 border-[#FF6B00] pb-6 sm:flex-row sm:items-start">
+          <div className="flex flex-col justify-between gap-4 border-b-2 border-[#F97316] pb-6 sm:flex-row sm:items-start">
             <div className="flex items-start gap-3">
               {data.gym_logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -235,12 +235,14 @@ export function ReceiptViewClient({
                 />
               )}
               <div>
-                <h1 className="text-xl font-extrabold tracking-tight text-[#111111]">
+                <h1 className="text-xl font-extrabold tracking-tight text-[#F8FAFC] print:text-black">
                   {data.gym_name}
                 </h1>
-                <p className="text-xs text-neutral-500">{data.gym_address}</p>
+                <p className="text-xs text-[#94A3B8] print:text-neutral-600">
+                  {data.gym_address}
+                </p>
                 {data.gym_phone ? (
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs text-[#94A3B8] print:text-neutral-600">
                     Ph: {data.gym_phone}
                     {data.gym_email ? ` · ${data.gym_email}` : ""}
                   </p>
@@ -249,13 +251,13 @@ export function ReceiptViewClient({
             </div>
 
             <div className="sm:text-right">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#FF6B00]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#F97316]">
                 Payment Receipt
               </p>
-              <p className="mt-1 font-mono text-lg font-bold text-[#111111]">
+              <p className="mt-1 font-mono text-lg font-bold text-[#F8FAFC] print:text-black">
                 {data.bill_number}
               </p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-[#94A3B8] print:text-neutral-600">
                 Date: {formatDisplayDate(data.payment_date)}
               </p>
             </div>
@@ -263,24 +265,26 @@ export function ReceiptViewClient({
 
           {/* Member & Plan Details */}
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border border-[#E5E5E5] bg-neutral-50 p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+            <div className="rounded-xl border border-[#262B3D] bg-[#161923] p-4 print:border-neutral-200 print:bg-neutral-50">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                 Billed To
               </p>
-              <p className="mt-1.5 text-sm font-bold text-[#111111]">
+              <p className="mt-1.5 text-sm font-bold text-[#F8FAFC] print:text-black">
                 {data.member_name}
               </p>
-              <p className="text-xs text-neutral-600">{data.member_phone}</p>
+              <p className="text-xs text-[#94A3B8] print:text-neutral-600">
+                {data.member_phone}
+              </p>
             </div>
 
-            <div className="rounded-lg border border-[#E5E5E5] bg-neutral-50 p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+            <div className="rounded-xl border border-[#262B3D] bg-[#161923] p-4 print:border-neutral-200 print:bg-neutral-50">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                 Membership Plan
               </p>
-              <p className="mt-1.5 text-sm font-bold text-[#111111]">
+              <p className="mt-1.5 text-sm font-bold text-[#F8FAFC] print:text-black">
                 {data.plan_name}
               </p>
-              <p className="text-xs text-neutral-600">
+              <p className="text-xs text-[#94A3B8] print:text-neutral-600">
                 {formatDisplayDate(data.start_date)} →{" "}
                 {formatDisplayDate(data.end_date)}
               </p>
@@ -288,64 +292,64 @@ export function ReceiptViewClient({
           </div>
 
           {/* Breakdown Table */}
-          <div className="mt-6 overflow-hidden rounded-lg border border-[#E5E5E5]">
+          <div className="mt-6 overflow-hidden rounded-xl border border-[#262B3D] print:border-neutral-200">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-[#111111] text-xs uppercase text-white">
-                  <th className="px-4 py-2.5 text-left font-semibold">
+                <tr className="border-b border-[#262B3D] bg-[#161923] text-xs uppercase text-[#94A3B8] print:bg-neutral-900 print:text-white">
+                  <th className="px-4 py-3 text-left font-semibold">
                     Description
                   </th>
-                  <th className="px-4 py-2.5 text-right font-semibold">
+                  <th className="px-4 py-3 text-right font-semibold">
                     Amount
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E5E5]">
+              <tbody className="divide-y divide-[#262B3D] print:divide-neutral-200">
                 <tr>
-                  <td className="px-4 py-3 text-neutral-700">
+                  <td className="px-4 py-3 text-[#E0E7FF] print:text-neutral-700">
                     Total Membership Fee
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#F8FAFC] print:text-black">
                     {formatINR(data.total_fee)}
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-3 text-neutral-700">
+                  <td className="px-4 py-3 text-[#E0E7FF] print:text-neutral-700">
                     Previously Paid
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#F8FAFC] print:text-black">
                     {formatINR(data.previously_paid)}
                   </td>
                 </tr>
-                <tr className="bg-[#FFF3EB]">
-                  <td className="px-4 py-3 font-semibold text-[#111111]">
+                <tr className="bg-[#F97316]/15 print:bg-orange-50">
+                  <td className="px-4 py-3 font-semibold text-[#F8FAFC] print:text-black">
                     Current Payment ({data.payment_method.toUpperCase()}
                     {data.transaction_ref
                       ? ` · Ref: ${data.transaction_ref}`
                       : ""}
                     )
                   </td>
-                  <td className="px-4 py-3 text-right font-bold tabular-nums text-[#FF6B00]">
+                  <td className="px-4 py-3 text-right font-bold tabular-nums text-[#F97316]">
                     {formatINR(data.current_payment)}
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-3 text-neutral-700">
+                  <td className="px-4 py-3 text-[#E0E7FF] print:text-neutral-700">
                     Total Amount Paid
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#F8FAFC] print:text-black">
                     {formatINR(data.total_paid)}
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-3 font-semibold text-[#111111]">
+                  <td className="px-4 py-3 font-semibold text-[#F8FAFC] print:text-black">
                     Outstanding Balance
                   </td>
                   <td
                     className={`px-4 py-3 text-right font-bold tabular-nums ${
                       data.outstanding_balance > 0
-                        ? "text-[#DC2626]"
-                        : "text-[#16A34A]"
+                        ? "text-[#E11D48]"
+                        : "text-[#10B981]"
                     }`}
                   >
                     {formatINR(data.outstanding_balance)}
@@ -356,7 +360,7 @@ export function ReceiptViewClient({
           </div>
 
           {/* Footer */}
-          <div className="mt-8 flex flex-col justify-between gap-2 border-t border-[#E5E5E5] pt-4 text-xs text-neutral-500 sm:flex-row">
+          <div className="mt-8 flex flex-col justify-between gap-2 border-t border-[#262B3D] pt-4 text-xs text-[#94A3B8] sm:flex-row print:border-neutral-200 print:text-neutral-600">
             <span>Collected By: {data.collected_by}</span>
             <span>Thank you for training with {data.gym_name}!</span>
           </div>
