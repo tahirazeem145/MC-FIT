@@ -100,6 +100,18 @@ export async function POST(request: Request) {
             "Delivery failed at WhatsApp.";
         }
 
+        const lowerStatus = mappedStatus.toLowerCase();
+        const reminderFields: Record<string, unknown> = {
+          delivery_status: lowerStatus,
+        };
+        if (mappedStatus === "DELIVERED") {
+          reminderFields.delivered_at = nowIso;
+        } else if (mappedStatus === "READ") {
+          reminderFields.read_at = nowIso;
+        } else if (mappedStatus === "FAILED") {
+          reminderFields.error_message = updateFields.error_message;
+        }
+
         await Promise.all([
           admin
             .from("whatsapp_messages")
@@ -108,6 +120,10 @@ export async function POST(request: Request) {
           admin
             .from("whatsapp_announcement_recipients")
             .update(updateFields)
+            .eq("wa_message_id", st.id),
+          admin
+            .from("reminders")
+            .update(reminderFields)
             .eq("wa_message_id", st.id),
         ]);
       }

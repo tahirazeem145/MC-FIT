@@ -132,3 +132,20 @@ export async function confirmReminderSentManuallyAction(reminderId: string) {
   revalidatePath("/dashboard");
   return { success: true };
 }
+
+/**
+ * Safely retries a failed or queued automated expiry reminder via Meta Cloud API.
+ */
+export async function retryExpiryReminderAction(reminderId: string) {
+  await requireStaff();
+  const { dispatchExpiryReminderWhatsApp } = await import(
+    "@/lib/whatsapp/expiry-dispatch"
+  );
+  const res = await dispatchExpiryReminderWhatsApp({
+    reminderId,
+    isRetry: true,
+  });
+  revalidatePath("/reminders");
+  revalidatePath("/dashboard");
+  return res;
+}

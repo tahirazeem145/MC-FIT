@@ -1,5 +1,5 @@
 export function getWhatsAppApiVersion(): string {
-  return process.env.WHATSAPP_API_VERSION?.trim() || "v21.0";
+  return process.env.WHATSAPP_API_VERSION?.trim() || "v27.0";
 }
 
 export function getWhatsAppTemplateName(): string | null {
@@ -513,6 +513,168 @@ export async function sendWhatsAppAnnouncementMessage(params: {
     templateUsed: Boolean(selectedTemplate),
     templateName: selectedTemplate,
     deliveryMode,
+    messageId: json.messages?.[0]?.id,
+  };
+}
+
+/**
+ * Verifies via Meta Graph API whether a template is APPROVED on the configured WABA.
+ * Never allows sending templates that are PENDING, REJECTED, or unverified.
+ */
+export async function checkWhatsAppTemplateApproved(templateName: string): Promise<{
+  approved: boolean;
+  status: string | null;
+  reason?: string;
+}> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const wabaId = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID?.trim();
+  const version = getWhatsAppApiVersion();
+
+  if (!token || !wabaId) {
+    return {
+      approved: false,
+      status: null,
+      reason: "WHATSAPP_ACCESS_TOKEN or WHATSAPP_BUSINESS_ACCOUNT_ID is missing.",
+    };
+  }
+
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/${version}/${wabaId}/message_templates?name=${encodeURIComponent(templateName)}&fields=name,status`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      }
+    );
+
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: Array<{ name?: string; status?: string }>;
+      error?: { message?: string };
+    };
+
+    if (!res.ok) {
+      return {
+        approved: false,
+        status: null,
+        reason: json.error?.message ?? `Template check failed (${res.status}).`,
+      };
+    }
+
+    const match = (json.data ?? []).find((t) => t.name === templateName);
+    if (!match) {
+      return {
+        approved: false,
+        status: null,
+        reason: `Template "${templateName}" was not found on WABA ${wabaId}.`,
+      };
+    }
+
+    const status = match.status ?? null;
+    return {
+      approved: status === "APPROVED",
+      status,
+      reason:
+        status === "APPROVED"
+          ? undefined
+          : `Template "${templateName}" status is ${status ?? "UNKNOWN"} (must be APPROVED).`,
+    };
+  } catch (err) {
+    return {
+      approved: false,
+      status: null,
+      reason: err instanceof Error ? err.message : "Template check failed.",
+    };
+  }
+}
+
+/**
+ * Sends an approved Meta Utility Template for membership expiry reminders.
+ * Never falls back to free-form text outside the 24-hour service window.
+ */
+export async function sendExpiryTemplateMessage(params: {
+  toPhone: string;
+  memberName: string;
+  planName: string;
+  endDateDisplay: string;
+  daysRemaining: number;
+  templateName: string;
+}): Promise<{
+  ok: boolean;
+  configured: boolean;
+  messageId?: string;
+  error?: string;
+}> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const version = getWhatsAppApiVersion();
+
+  if (!token || !phoneNumberId) {
+    return {
+      ok: false,
+      configured: false,
+      error: "WhatsApp Business Cloud API credentials are not configured.",
+    };
+  }
+
+  const to = normalizeWhatsAppDigits(params.toPhone);
+  if (!to || to.length < 10) {
+    return {
+      ok: false,
+      configured: true,
+      error: "Invalid member phone number.",
+    };
+  }
+
+  const response = await fetch(
+    `https://graph.facebook.com/${version}/${phoneNumberId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to,
+        type: "template",
+        template: {
+          name: params.templateName,
+          language: { code: "en" },
+          components: [
+            {
+              type: "body",
+              parameters: [
+                { type: "text", text: params.memberName },
+                { type: "text", text: params.planName },
+                { type: "text", text: String(params.daysRemaining) },
+                { type: "text", text: params.endDateDisplay },
+              ],
+            },
+          ],
+        },
+      }),
+    }
+  );
+
+  const json = (await response.json().catch(() => ({}))) as {
+    messages?: Array<{ id?: string }>;
+    error?: { message?: string };
+  };
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      configured: true,
+      error:
+        json.error?.message ??
+        `WhatsApp expiry template send failed (${response.status}).`,
+    };
+  }
+
+  return {
+    ok: true,
+    configured: true,
     messageId: json.messages?.[0]?.id,
   };
 }

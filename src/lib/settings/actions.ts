@@ -20,6 +20,9 @@ const gymSettingsSchema = z.object({
   expiry_warning_days: z.coerce.number().int().min(1).max(30),
   payment_grace_days: z.coerce.number().int().min(0).max(60),
   auto_reminders_enabled: z.boolean(),
+  remind_7d_enabled: z.boolean().default(true),
+  remind_3d_enabled: z.boolean().default(true),
+  remind_1d_enabled: z.boolean().default(false),
 });
 
 export async function updateGymSettingsAction(
@@ -45,6 +48,9 @@ export async function updateGymSettingsAction(
       expiry_warning_days: parsed.data.expiry_warning_days,
       payment_grace_days: parsed.data.payment_grace_days,
       auto_reminders_enabled: parsed.data.auto_reminders_enabled,
+      remind_7d_enabled: parsed.data.remind_7d_enabled,
+      remind_3d_enabled: parsed.data.remind_3d_enabled,
+      remind_1d_enabled: parsed.data.remind_1d_enabled,
     })
     .eq("id", 1);
 

@@ -63,6 +63,9 @@ export interface GymSettingsRow {
   expiry_warning_days: number;
   payment_grace_days: number;
   auto_reminders_enabled: boolean;
+  remind_7d_enabled?: boolean;
+  remind_3d_enabled?: boolean;
+  remind_1d_enabled?: boolean;
 }
 
 export interface AnnouncementHistoryItem {
@@ -113,6 +116,9 @@ export function SettingsClient({
   const [autoReminders, setAutoReminders] = useState(
     settings.auto_reminders_enabled
   );
+  const [remind7d, setRemind7d] = useState(settings.remind_7d_enabled ?? true);
+  const [remind3d, setRemind3d] = useState(settings.remind_3d_enabled ?? true);
+  const [remind1d, setRemind1d] = useState(settings.remind_1d_enabled ?? false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [uploadingAsset, setUploadingAsset] = useState<string | null>(null);
 
@@ -236,6 +242,9 @@ export function SettingsClient({
       expiry_warning_days: Number(expiryDays),
       payment_grace_days: Number(graceDays),
       auto_reminders_enabled: autoReminders,
+      remind_7d_enabled: remind7d,
+      remind_3d_enabled: remind3d,
+      remind_1d_enabled: remind1d,
     });
     setSavingSettings(false);
 
@@ -537,15 +546,48 @@ export function SettingsClient({
                   </div>
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2.5 pt-2 text-sm">
+                <label className="flex cursor-pointer items-center gap-2.5 pt-2 text-sm font-medium text-[#F8FAFC]">
                   <Checkbox
                     checked={autoReminders}
                     onCheckedChange={(checked) =>
                       setAutoReminders(checked === true)
                     }
                   />
-                  Enable daily scheduled expiry &amp; overdue reminder queuing
+                  Enable daily scheduled expiry reminders (WhatsApp Cloud API)
                 </label>
+
+                <div className="space-y-2.5 rounded-xl border border-[#262B3D] bg-[#161923] p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#F97316]">
+                    Expiry Reminder Intervals
+                  </p>
+                  <label className="flex cursor-pointer items-center justify-between gap-2 text-sm text-[#F8FAFC]">
+                    <span>7-day before expiry reminder (Default: ON)</span>
+                    <Checkbox
+                      checked={remind7d}
+                      onCheckedChange={(checked) =>
+                        setRemind7d(checked === true)
+                      }
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-2 text-sm text-[#F8FAFC]">
+                    <span>3-day before expiry reminder (Default: ON)</span>
+                    <Checkbox
+                      checked={remind3d}
+                      onCheckedChange={(checked) =>
+                        setRemind3d(checked === true)
+                      }
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-2 text-sm text-[#94A3B8]">
+                    <span>1-day before expiry reminder (Default: OFF)</span>
+                    <Checkbox
+                      checked={remind1d}
+                      onCheckedChange={(checked) =>
+                        setRemind1d(checked === true)
+                      }
+                    />
+                  </label>
+                </div>
 
                 <Button
                   type="submit"

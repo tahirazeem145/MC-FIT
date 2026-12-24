@@ -34,6 +34,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import {
   confirmReminderSentManuallyAction,
   logManualReminderAction,
+  retryExpiryReminderAction,
 } from "@/lib/reminders/actions";
 import type {
   ReceiptAwaitingShareItem,
@@ -78,6 +79,24 @@ export function RemindersClient({
   const [activeReminderId, setActiveReminderId] = useState<string | null>(null);
   const [openedWhatsApp, setOpenedWhatsApp] = useState(false);
   const [sending, setSending] = useState(false);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+
+  async function handleRetryExpiryReminder(reminderId: string) {
+    setRetryingId(reminderId);
+    const res = await retryExpiryReminderAction(reminderId);
+    setRetryingId(null);
+
+    if (res.status === "sent") {
+      toast.success("Expiry reminder sent via WhatsApp Cloud API.");
+    } else if (res.status === "queued") {
+      toast.info(res.error ?? "Reminder remains queued until template is approved.");
+    } else if (res.status === "skipped") {
+      toast.info(res.error ?? "Skipped.");
+    } else {
+      toast.error(res.error ?? "Failed to send reminder.");
+    }
+    router.refresh();
+  }
 
   const q = search.trim().toLowerCase();
 
@@ -504,9 +523,25 @@ export function RemindersClient({
                         </Badge>
                       </div>
                       <p className="text-xs text-[#94A3B8]">{h.message_body}</p>
-                      <p className="text-[11px] text-[#94A3B8]">
-                        {formatDisplayDate(h.sent_at)} · By {h.sent_by_name}
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[11px] text-[#94A3B8]">
+                          {formatDisplayDate(h.sent_at)} · By {h.sent_by_name}
+                        </p>
+                        {h.channel === "whatsapp_api" &&
+                        (h.delivery_status === "failed" ||
+                          h.delivery_status === "queued") ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={retryingId === h.id}
+                            onClick={() => handleRetryExpiryReminder(h.id)}
+                            className="h-7 rounded-full border-[#F97316]/50 px-3 text-xs text-[#F97316]"
+                          >
+                            {retryingId === h.id ? "Retrying..." : "Retry"}
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
                   ))}
                 </div>

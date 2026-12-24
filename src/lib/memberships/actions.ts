@@ -186,6 +186,18 @@ export async function assignMembershipAction(values: AssignMembershipValues) {
     return { error: "Failed to save membership. Please check dates and try again." };
   }
 
+  // Cancel any pending/prepared/queued expiry reminders for this member's older memberships
+  await supabase
+    .from("reminders")
+    .update({
+      delivery_status: "cancelled",
+      error_message: "Cancelled automatically because member renewed.",
+    })
+    .eq("member_id", parsed.data.member_id)
+    .neq("membership_id", created.id)
+    .in("reminder_type", ["expiry_7d", "expiry_3d", "expiry_tomorrow", "expired"])
+    .in("delivery_status", ["pending", "prepared", "queued"]);
+
   await supabase.from("audit_logs").insert({
     user_id: staff.id,
     action: isRenewal ? "membership.renewed" : "membership.created",
