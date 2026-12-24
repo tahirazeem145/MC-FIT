@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
+  Database,
+  Download,
   ImagePlus,
   KeyRound,
   Megaphone,
@@ -556,6 +558,33 @@ export function SettingsClient({
               </form>
             </CardContent>
           </Card>
+
+          <Card className="max-w-lg border-[#262B3D] bg-[#11131C]/95 shadow-xs">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base font-bold">
+                <Database className="h-4 w-4 text-[#10B981]" />
+                Database Keep-Alive &amp; Full Backup (Free Plan Protection)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-xs text-[#94A3B8]">
+              <p>
+                A daily scheduled job runs every morning at{" "}
+                <strong className="text-[#F8FAFC]">8:30 AM IST</strong> to keep
+                Supabase active and check expiring memberships. Because
+                Supabase&apos;s Free plan does not include automatic daily
+                backups, download a full JSON backup here regularly.
+              </p>
+              <a href="/api/settings/backup">
+                <Button
+                  type="button"
+                  className="h-10 rounded-full bg-[#10B981] px-5 font-semibold text-white hover:bg-[#059669]"
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Full Database Backup (JSON)
+                </Button>
+              </a>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="announcements" className="mt-4 space-y-6">
@@ -1007,6 +1036,33 @@ export function SettingsClient({
                   {updatingPassword ? "Updating..." : "Update Owner Password"}
                 </Button>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card className="max-w-lg border-[#262B3D] bg-[#11131C]/95 shadow-xs">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base font-bold">
+                <Database className="h-4 w-4 text-[#10B981]" />
+                Database Keep-Alive &amp; Full Backup (Free Plan Protection)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-xs text-[#94A3B8]">
+              <p>
+                A daily scheduled job runs every morning at{" "}
+                <strong className="text-[#F8FAFC]">8:30 AM IST</strong> to keep
+                Supabase active and check expiring memberships. Because
+                Supabase&apos;s Free plan does not include automatic daily
+                backups, download a full JSON backup here regularly.
+              </p>
+              <a href="/api/settings/backup">
+                <Button
+                  type="button"
+                  className="h-10 rounded-full bg-[#10B981] px-5 font-semibold text-white hover:bg-[#059669]"
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Full Database Backup (JSON)
+                </Button>
+              </a>
             </CardContent>
           </Card>
         </TabsContent>
