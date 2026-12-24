@@ -74,10 +74,10 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
-            Financial &amp; Membership Reports
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-3xl">
+            Financial &amp; <span className="text-[#F97316]">Membership Reports</span>
           </h1>
-          <p className="text-sm text-[#94A3B8]">
+          <p className="mt-1 text-sm text-[#94A3B8]">
             Owner-only revenue breakdown, renewals, and plan statistics
           </p>
         </div>
@@ -86,8 +86,9 @@ export function ReportsClient({ data }: { data: OwnerReportsData }) {
           variant="outline"
           onClick={exportCsv}
           disabled={transactions.length === 0}
+          className="h-10 rounded-full border-[#262B3D] bg-[#161923] px-4 font-semibold text-[#F8FAFC] hover:border-[#F97316]/50 hover:bg-[#1E2331]"
         >
-          <Download className="mr-1.5 h-4 w-4" />
+          <Download className="mr-1.5 h-4 w-4 text-[#F97316]" />
           Export CSV
         </Button>
       </div>

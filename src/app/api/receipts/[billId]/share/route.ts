@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentStaff } from "@/lib/auth/get-current-user";
 import { ensureReceiptPdfStored } from "@/lib/receipts/storage";
+
+const billIdSchema = z.string().uuid();
 
 export async function POST(
   _request: Request,
@@ -13,6 +16,10 @@ export async function POST(
   }
 
   const { billId } = await params;
+  if (!billIdSchema.safeParse(billId).success) {
+    return NextResponse.json({ error: "Invalid receipt ID" }, { status: 400 });
+  }
+
   const supabase = await createClient();
 
   const { data: bill, error } = await supabase

@@ -54,6 +54,12 @@ export async function loginAction(
       return { error: "Please enter your Trainer Name." };
     }
 
+    // Strip PostgREST .or() filter control characters to prevent filter injection.
+    const safeFilterToken = cleanIdentifier.replace(/[,()*"\\]/g, "").trim();
+    if (safeFilterToken.length < 2) {
+      return { error: "Please enter a valid Trainer Name." };
+    }
+
     const normalizedPhone = cleanIdentifier.replace(/\D/g, "");
     let query = admin
       .from("profiles")
@@ -63,11 +69,11 @@ export async function loginAction(
       query = query.ilike("email", cleanIdentifier);
     } else if (normalizedPhone.length === 10) {
       query = query.or(
-        `phone.eq.${normalizedPhone},username.ilike.${cleanIdentifier},full_name.ilike.${cleanIdentifier}`
+        `phone.eq.${normalizedPhone},username.ilike.${safeFilterToken},full_name.ilike.${safeFilterToken}`
       );
     } else {
       query = query.or(
-        `username.ilike.${cleanIdentifier},full_name.ilike.${cleanIdentifier}`
+        `username.ilike.${safeFilterToken},full_name.ilike.${safeFilterToken}`
       );
     }
 

@@ -31,13 +31,13 @@ export function StatCard({
   const content = (
     <Card
       className={cn(
-        "border-[#262B3D] bg-[#11131C]/95 transition-all",
-        href && "hover:-translate-y-0.5 hover:border-[#F97316]/50"
+        "glass-card transition-all",
+        href && "glass-card-hover hover:-translate-y-0.5 hover:border-[#F97316]/50"
       )}
     >
       <CardContent className="flex items-start justify-between p-5">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <p className="text-xs font-semibold tracking-wide text-[#94A3B8]">
             {title}
           </p>
           <p className="mt-2 text-2xl font-extrabold tabular-nums tracking-tight text-[#F8FAFC]">

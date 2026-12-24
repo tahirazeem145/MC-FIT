@@ -1,10 +1,13 @@
 import React from "react";
 import { NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentStaff } from "@/lib/auth/get-current-user";
 import { ReceiptPdfDocument } from "@/components/receipts/receipt-pdf";
 import type { BillSnapshot } from "@/types/bill";
+
+const billIdSchema = z.string().uuid();
 
 export async function GET(
   _request: Request,
@@ -16,6 +19,10 @@ export async function GET(
   }
 
   const { billId } = await params;
+  if (!billIdSchema.safeParse(billId).success) {
+    return NextResponse.json({ error: "Invalid receipt ID" }, { status: 400 });
+  }
+
   const supabase = await createClient();
 
   const { data: bill, error } = await supabase
@@ -32,12 +39,13 @@ export async function GET(
   const pdfBuffer = await renderToBuffer(
     React.createElement(ReceiptPdfDocument, { data: snapshot }) as never
   );
+  const safeFilename = bill.bill_number.replace(/[^A-Za-z0-9_-]/g, "_");
 
   return new NextResponse(new Uint8Array(pdfBuffer), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${bill.bill_number}.pdf"`,
+      "Content-Disposition": `attachment; filename="${safeFilename}.pdf"`,
       "Cache-Control": "private, no-store",
     },
   });
