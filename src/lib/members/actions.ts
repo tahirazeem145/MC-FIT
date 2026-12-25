@@ -263,7 +263,6 @@ export async function registerCompleteMemberAction(
 
   const v = parsed.data;
   const supabase = await createClient();
-  const isOwner = staff.role === USER_ROLES.OWNER;
 
   const { data, error } = await supabase.rpc("register_member_complete", {
     p_full_name: v.full_name,
@@ -276,7 +275,7 @@ export async function registerCompleteMemberAction(
     p_start_date: v.assign_membership && v.start_date ? v.start_date : null,
     p_end_date: v.assign_membership && v.end_date ? v.end_date : null,
     p_fee_override:
-      v.assign_membership && isOwner && v.fee_override !== undefined
+      v.assign_membership && v.fee_override !== undefined
         ? v.fee_override
         : null,
     p_amount_paid: v.assign_membership ? v.amount_paid : 0,

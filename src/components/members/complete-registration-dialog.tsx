@@ -76,7 +76,7 @@ export function CompleteRegistrationDialog({
   onOpenChange,
   plans,
   upiSettings,
-  isOwner,
+  isOwner: _isOwner,
 }: CompleteRegistrationDialogProps) {
   const router = useRouter();
   const activePlans = useMemo(() => plans.filter((p) => p.is_active), [plans]);
@@ -95,16 +95,19 @@ export function CompleteRegistrationDialog({
   // Section B: Membership Details
   const [assignMembership, setAssignMembership] = useState(true);
   const [planId, setPlanId] = useState(defaultPlan?.id ?? "");
+  const [monthsInput, setMonthsInput] = useState(
+    defaultPlan?.duration_months ? String(defaultPlan.duration_months) : "1"
+  );
   const [dateMode, setDateMode] = useState<"auto" | "custom">("auto");
   const [startDate, setStartDate] = useState(getTodayIST());
   const [customEndDate, setCustomEndDate] = useState("");
   const [feeInput, setFeeInput] = useState(
-    defaultPlan ? String(defaultPlan.price) : "0"
+    defaultPlan ? String(defaultPlan.price) : ""
   );
 
   // Section C: Payment Details
   const [amountPaidInput, setAmountPaidInput] = useState(
-    defaultPlan ? String(defaultPlan.price) : "0"
+    defaultPlan ? String(defaultPlan.price) : ""
   );
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "upi">("cash");
   const [transactionRef, setTransactionRef] = useState("");
@@ -129,11 +132,14 @@ export function CompleteRegistrationDialog({
     setWhatsappMarketingConsent(true);
     setAssignMembership(true);
     setPlanId(firstPlan?.id ?? "");
+    setMonthsInput(
+      firstPlan?.duration_months ? String(firstPlan.duration_months) : "1"
+    );
     setDateMode("auto");
     setStartDate(today);
     setCustomEndDate(calculatePlanEndDate(today, firstPlan));
-    setFeeInput(firstPlan ? String(firstPlan.price) : "0");
-    setAmountPaidInput(firstPlan ? String(firstPlan.price) : "0");
+    setFeeInput(firstPlan ? String(firstPlan.price) : "");
+    setAmountPaidInput(firstPlan ? String(firstPlan.price) : "");
     setPaymentMethod("cash");
     setTransactionRef("");
     setUpiConfirmed(false);
@@ -149,18 +155,29 @@ export function CompleteRegistrationDialog({
   }
 
   const selectedPlan = activePlans.find((p) => p.id === planId);
-  const autoEndDate = useMemo(
-    () => calculatePlanEndDate(startDate, selectedPlan),
-    [startDate, selectedPlan]
-  );
+  const customMonths = useMemo(() => {
+    const parsed = Math.floor(Number(monthsInput));
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+  }, [monthsInput]);
+
+  const autoEndDate = useMemo(() => {
+    if (!startDate) return "";
+    const start = new Date(`${startDate}T00:00:00`);
+    if (Number.isNaN(start.getTime())) return "";
+    if (selectedPlan?.duration_days && !selectedPlan.duration_months) {
+      return format(addDays(start, selectedPlan.duration_days), "yyyy-MM-dd");
+    }
+    return format(addMonths(start, customMonths), "yyyy-MM-dd");
+  }, [startDate, customMonths, selectedPlan]);
+
   const finalEndDate =
     dateMode === "custom" && customEndDate ? customEndDate : autoEndDate;
 
   const totalFee = useMemo(() => {
     if (!assignMembership) return 0;
-    const raw = isOwner ? Number(feeInput) : Number(selectedPlan?.price ?? 0);
+    const raw = Number(feeInput);
     return Number.isFinite(raw) && raw >= 0 ? raw : 0;
-  }, [assignMembership, isOwner, feeInput, selectedPlan]);
+  }, [assignMembership, feeInput]);
 
   const amountPaid = useMemo(() => {
     if (!assignMembership) return 0;
@@ -182,6 +199,7 @@ export function CompleteRegistrationDialog({
     setPlanId(id);
     const plan = activePlans.find((p) => p.id === id);
     if (plan) {
+      setMonthsInput(String(plan.duration_months ?? 1));
       setFeeInput(String(plan.price));
       setAmountPaidInput(String(plan.price));
       if (dateMode === "custom") {
@@ -247,7 +265,7 @@ export function CompleteRegistrationDialog({
       date_mode: dateMode,
       start_date: assignMembership ? startDate : "",
       end_date: assignMembership ? finalEndDate : "",
-      fee_override: assignMembership && isOwner ? totalFee : undefined,
+      fee_override: assignMembership ? totalFee : undefined,
       amount_paid: assignMembership ? amountPaid : 0,
       payment_method: paymentMethod,
       transaction_ref: transactionRef.trim(),
@@ -445,11 +463,12 @@ export function CompleteRegistrationDialog({
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#F97316]">
                     Section B — Membership Details
                   </h3>
-                  {selectedPlan ? (
-                    <Badge className="border-[#F97316]/30 bg-[#F97316]/15 text-xs text-[#F97316]">
-                      Duration: {getDurationLabel(selectedPlan)}
-                    </Badge>
-                  ) : null}
+                  <Badge className="border-[#F97316]/30 bg-[#F97316]/15 text-xs text-[#F97316]">
+                    Duration:{" "}
+                    {selectedPlan?.duration_days && !selectedPlan.duration_months
+                      ? getDurationLabel(selectedPlan)
+                      : `${customMonths} ${customMonths === 1 ? "Month" : "Months"}`}
+                  </Badge>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -537,18 +556,32 @@ export function CompleteRegistrationDialog({
                     )}
                   </div>
 
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="reg_fee">
-                      Membership Fee (₹) {isOwner ? "(Owner editable)" : "(Plan rate)"}
-                    </Label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg_months">Duration (Months) *</Label>
+                    <Input
+                      id="reg_months"
+                      type="number"
+                      min="1"
+                      max="60"
+                      step="1"
+                      required={assignMembership}
+                      value={monthsInput}
+                      onChange={(e) => setMonthsInput(e.target.value)}
+                      placeholder="e.g. 1"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg_fee">Membership Fee (₹) *</Label>
                     <Input
                       id="reg_fee"
                       type="number"
                       min="0"
                       step="1"
-                      disabled={!isOwner}
-                      value={isOwner ? feeInput : String(selectedPlan?.price ?? 0)}
+                      required={assignMembership}
+                      value={feeInput}
                       onChange={(e) => setFeeInput(e.target.value)}
+                      placeholder="Enter amount (e.g. 1200)"
                     />
                   </div>
                 </div>
