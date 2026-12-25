@@ -79,7 +79,7 @@ export function ReceiptViewClient({
         `Date: ${formatDisplayDate(data.payment_date)}`,
         `Outstanding Balance: *${formatINR(data.outstanding_balance)}*`,
         ``,
-        `Download your PDF Receipt (valid 30 days):`,
+        `Download your PDF Receipt (valid 24 hours):`,
         json.signedUrl,
       ].join("\n");
 

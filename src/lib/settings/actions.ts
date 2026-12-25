@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOwner } from "@/lib/auth/get-current-user";
+import { validateUploadedImage } from "@/lib/security/image-validation";
 import {
   checkWhatsAppTemplateApproved,
   isWhatsAppCloudConfigured,
@@ -74,29 +75,24 @@ export async function updateGymSettingsAction(
 
 export async function uploadGymAssetAction(formData: FormData) {
   const owner = await requireOwner();
-  const file = formData.get("file") as File | null;
+  const rawFile = formData.get("file");
   const assetType = formData.get("assetType") as "logo" | "upi_qr" | null;
 
-  if (!file || !assetType || !["logo", "upi_qr"].includes(assetType)) {
+  if (!rawFile || !assetType || !["logo", "upi_qr"].includes(assetType)) {
     return { error: "Invalid file upload request." };
   }
 
-  const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
-  if (!allowedTypes.includes(file.type)) {
-    return { error: "Only PNG, JPG, and WebP images are allowed." };
+  const validated = await validateUploadedImage(rawFile, 2 * 1024 * 1024);
+  if (!validated.ok) {
+    return { error: validated.error };
   }
 
-  if (file.size > 2 * 1024 * 1024) {
-    return { error: "File size must be under 2 MB." };
-  }
-
-  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-  const path = `${assetType}-${Date.now()}.${ext}`;
+  const path = `${assetType}-${Date.now()}.${validated.extension}`;
   const admin = createAdminClient();
 
   const { error: uploadErr } = await admin.storage
     .from("gym-assets")
-    .upload(path, file, { contentType: file.type, upsert: true });
+    .upload(path, validated.bytes, { contentType: validated.mimeType, upsert: true });
 
   if (uploadErr) {
     return { error: "Failed to upload image to storage." };
@@ -267,33 +263,23 @@ export async function changeOwnerPasswordAction(newPassword: string) {
 
 export async function uploadAnnouncementImageAction(formData: FormData) {
   const owner = await requireOwner();
-  const file = formData.get("file") as File | null;
+  const rawFile = formData.get("file");
 
-  if (!file) {
+  if (!rawFile) {
     return { error: "Please select an image file." };
   }
 
-  const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
-  if (!allowedTypes.includes(file.type)) {
-    return { error: "Only JPG, JPEG, PNG, and WebP images are allowed." };
+  const validated = await validateUploadedImage(rawFile, 5 * 1024 * 1024);
+  if (!validated.ok) {
+    return { error: validated.error };
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    return { error: "Announcement image must be under 5 MB." };
-  }
-
-  const ext =
-    file.type === "image/png"
-      ? "png"
-      : file.type === "image/webp"
-        ? "webp"
-        : "jpg";
-  const storagePath = `announcements/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  const storagePath = `announcements/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${validated.extension}`;
   const admin = createAdminClient();
 
   const { error: uploadErr } = await admin.storage
     .from("gym-assets")
-    .upload(storagePath, file, { contentType: file.type, upsert: false });
+    .upload(storagePath, validated.bytes, { contentType: validated.mimeType, upsert: false });
 
   if (uploadErr) {
     return { error: "Failed to upload announcement image to storage." };

@@ -1,3 +1,4 @@
+import "@/lib/security/zod-config";
 import { z } from "zod";
 
 export const collectPaymentSchema = z.object({

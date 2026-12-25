@@ -1,12 +1,31 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  buildCspHeader,
+  generateCspNonce,
+  isVercelProduction,
+} from "@/lib/security/headers";
 
 const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password"];
 
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
+  const nonce = generateCspNonce();
+  const cspHeader = buildCspHeader({
+    nonce,
+    isDev: process.env.NODE_ENV === "development",
+    isProdDeployment: isVercelProduction(),
   });
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", cspHeader);
+
+  let supabaseResponse = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+  supabaseResponse.headers.set("Content-Security-Policy", cspHeader);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -21,8 +40,11 @@ export async function updateSession(request: NextRequest) {
             request.cookies.set(name, value)
           );
           supabaseResponse = NextResponse.next({
-            request,
+            request: {
+              headers: requestHeaders,
+            },
           });
+          supabaseResponse.headers.set("Content-Security-Policy", cspHeader);
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           );
@@ -43,13 +65,17 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isPublicPath && !isApiPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+    redirectResponse.headers.set("Content-Security-Policy", cspHeader);
+    return redirectResponse;
   }
 
   if (user && (pathname === "/login" || pathname === "/")) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+    redirectResponse.headers.set("Content-Security-Policy", cspHeader);
+    return redirectResponse;
   }
 
   return supabaseResponse;

@@ -1,10 +1,13 @@
 import React from "react";
 import { renderToBuffer } from "@react-pdf/renderer";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ReceiptPdfDocument } from "@/components/receipts/receipt-pdf";
 import type { BillSnapshot } from "@/types/bill";
 
-const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+export const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24; // 24 hours (86,400 seconds)
+
+const billIdSchema = z.string().uuid();
 
 export interface StoredReceiptResult {
   ok: boolean;
@@ -17,12 +20,18 @@ export interface StoredReceiptResult {
 
 /**
  * Generates the receipt PDF, uploads it to the private Supabase `receipts` bucket,
- * stores `pdf_storage_path` on `bills`, and returns a 30-day signed download URL.
+ * stores `pdf_storage_path` on `bills`, and optionally returns a 24-hour signed download URL.
  * Never throws or rolls back a payment if storage upload fails.
  */
 export async function ensureReceiptPdfStored(
-  billId: string
+  billId: string,
+  options: { includeSignedUrl?: boolean } = {}
 ): Promise<StoredReceiptResult> {
+  if (!billIdSchema.safeParse(billId).success) {
+    return { ok: false, billId, error: "Invalid receipt ID." };
+  }
+
+  const includeSignedUrl = options.includeSignedUrl ?? true;
   const admin = createAdminClient();
 
   try {
@@ -64,6 +73,15 @@ export async function ensureReceiptPdfStored(
         .from("bills")
         .update({ pdf_storage_path: storagePath })
         .eq("id", bill.id);
+    }
+
+    if (!includeSignedUrl) {
+      return {
+        ok: true,
+        billId: bill.id,
+        billNumber: bill.bill_number,
+        storagePath,
+      };
     }
 
     const { data: signedData, error: signErr } = await admin.storage

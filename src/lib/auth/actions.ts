@@ -4,6 +4,15 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  consumeAuthRateLimit,
+  resetAuthRateLimit,
+} from "@/lib/security/rate-limit";
+import {
+  GENERIC_LOGIN_ERROR,
+  GENERIC_RESET_SUCCESS,
+  resolveLoginRateLimitTarget,
+} from "@/lib/auth/login-rate-limit-key";
 import type { UserRole } from "@/lib/constants";
 
 const loginSchema = z.object({
@@ -21,12 +30,13 @@ export async function loginAction(
 ): Promise<LoginResult> {
   const parsed = loginSchema.safeParse(values);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid credentials" };
+    return { error: parsed.error.issues[0]?.message ?? GENERIC_LOGIN_ERROR };
   }
 
   const { identifier, password, selectedTab } = parsed.data;
   const admin = createAdminClient();
 
+  let targetProfileId: string | null = null;
   let targetEmail: string | null = null;
   let targetRole: UserRole | null = null;
   let isActive = false;
@@ -41,77 +51,63 @@ export async function loginAction(
       .limit(1)
       .single();
 
-    if (ownerErr || !ownerProfile) {
-      return { error: "Owner account is not configured." };
+    if (!ownerErr && ownerProfile) {
+      targetProfileId = ownerProfile.id;
+      targetEmail = ownerProfile.email;
+      targetRole = ownerProfile.role as UserRole;
+      isActive = ownerProfile.is_active;
     }
-
-    targetEmail = ownerProfile.email;
-    targetRole = ownerProfile.role as UserRole;
-    isActive = ownerProfile.is_active;
   } else {
     const cleanIdentifier = (identifier ?? "").trim();
-    if (cleanIdentifier.length < 2) {
-      return { error: "Please enter your Trainer Name." };
-    }
-
-    // Strip PostgREST .or() filter control characters to prevent filter injection.
     const safeFilterToken = cleanIdentifier.replace(/[,()*"\\]/g, "").trim();
-    if (safeFilterToken.length < 2) {
-      return { error: "Please enter a valid Trainer Name." };
+
+    if (cleanIdentifier.length >= 2 && safeFilterToken.length >= 2) {
+      const normalizedPhone = cleanIdentifier.replace(/\D/g, "");
+      let query = admin
+        .from("profiles")
+        .select("id, email, role, is_active, full_name");
+
+      if (cleanIdentifier.includes("@")) {
+        query = query.ilike("email", cleanIdentifier);
+      } else if (normalizedPhone.length === 10) {
+        query = query.or(
+          `phone.eq.${normalizedPhone},username.ilike.${safeFilterToken},full_name.ilike.${safeFilterToken}`
+        );
+      } else {
+        query = query.or(
+          `username.ilike.${safeFilterToken},full_name.ilike.${safeFilterToken}`
+        );
+      }
+
+      const { data: matches, error: lookupError } = await query;
+
+      if (!lookupError && matches && matches.length === 1) {
+        targetProfileId = matches[0].id;
+        targetEmail = matches[0].email;
+        targetRole = matches[0].role as UserRole;
+        isActive = matches[0].is_active;
+      }
     }
-
-    const normalizedPhone = cleanIdentifier.replace(/\D/g, "");
-    let query = admin
-      .from("profiles")
-      .select("id, email, role, is_active, full_name");
-
-    if (cleanIdentifier.includes("@")) {
-      query = query.ilike("email", cleanIdentifier);
-    } else if (normalizedPhone.length === 10) {
-      query = query.or(
-        `phone.eq.${normalizedPhone},username.ilike.${safeFilterToken},full_name.ilike.${safeFilterToken}`
-      );
-    } else {
-      query = query.or(
-        `username.ilike.${safeFilterToken},full_name.ilike.${safeFilterToken}`
-      );
-    }
-
-    const { data: matches, error: lookupError } = await query;
-
-    if (lookupError) {
-      return { error: "Unable to verify account right now. Please try again." };
-    }
-
-    if (!matches || matches.length === 0) {
-      return { error: "Invalid login credentials." };
-    }
-
-    if (matches.length > 1) {
-      return {
-        error:
-          "Multiple staff members share that name. Please sign in with your username, phone, or email.",
-      };
-    }
-
-    targetEmail = matches[0].email;
-    targetRole = matches[0].role as UserRole;
-    isActive = matches[0].is_active;
   }
 
-  if (!isActive || !targetEmail) {
+  const rateLimitTarget = resolveLoginRateLimitTarget({
+    selectedTab,
+    resolvedProfileId: targetProfileId,
+    rawIdentifier: identifier,
+  });
+
+  const limitCheck = await consumeAuthRateLimit({
+    scope: "login",
+    targetIdentifier: rateLimitTarget,
+  });
+  if (!limitCheck.allowed) {
     return {
-      error: "Your account has been deactivated. Please contact the Gym Owner.",
+      error: limitCheck.error ?? "Too many login attempts. Please try again later.",
     };
   }
 
-  if (targetRole !== (selectedTab as UserRole)) {
-    return {
-      error:
-        targetRole === "owner"
-          ? "This is an Owner account. Please switch to the Owner / Admin tab."
-          : "This is a Trainer account. Please switch to the Trainer tab.",
-    };
+  if (!targetEmail || !isActive || targetRole !== (selectedTab as UserRole)) {
+    return { error: GENERIC_LOGIN_ERROR };
   }
 
   const supabase = await createClient();
@@ -121,8 +117,13 @@ export async function loginAction(
   });
 
   if (signInError) {
-    return { error: "Invalid login credentials." };
+    return { error: GENERIC_LOGIN_ERROR };
   }
+
+  await resetAuthRateLimit({
+    scope: "login",
+    targetIdentifier: rateLimitTarget,
+  });
 
   redirect("/dashboard");
 }
@@ -143,19 +144,22 @@ export async function forgotPasswordAction(email: string) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid email" };
   }
 
+  const limitCheck = await consumeAuthRateLimit({
+    scope: "reset",
+    targetIdentifier: parsed.data,
+  });
+  if (!limitCheck.allowed) {
+    return { error: limitCheck.error ?? "Too many reset requests. Please try again later." };
+  }
+
   const supabase = await createClient();
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
 
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+  await supabase.auth.resetPasswordForEmail(parsed.data, {
     redirectTo: `${appUrl}/login`,
   });
 
-  if (error) {
-    return { error: "Could not send reset email. Please verify the address." };
-  }
-
   return {
-    success:
-      "If an account exists for this email, a password reset link has been sent.",
+    success: GENERIC_RESET_SUCCESS,
   };
 }

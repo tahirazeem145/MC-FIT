@@ -40,9 +40,16 @@ export async function POST(
     );
   }
 
-  return NextResponse.json({
-    billNumber: bill.bill_number,
-    signedUrl: stored.signedUrl,
-    storagePath: stored.storagePath,
-  });
+  return NextResponse.json(
+    {
+      billNumber: bill.bill_number,
+      signedUrl: stored.signedUrl,
+      storagePath: stored.storagePath,
+    },
+    {
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
+    }
+  );
 }

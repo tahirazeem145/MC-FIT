@@ -1,16 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireOwner, requireStaff } from "@/lib/auth/get-current-user";
 import { ensureReceiptPdfStored } from "@/lib/receipts/storage";
 import { dispatchPaymentReceiptWhatsApp } from "@/lib/whatsapp/receipt-dispatch";
+import { isWhatsAppCloudConfigured } from "@/lib/whatsapp/cloud-api";
 import {
   adjustmentSchema,
   collectPaymentSchema,
   type AdjustmentValues,
   type CollectPaymentValues,
 } from "@/lib/payments/schemas";
+
+const billIdSchema = z.string().uuid();
 
 export interface CollectPaymentResult {
   error?: string;
@@ -59,7 +63,7 @@ export async function collectPaymentAction(
 
   if (result.bill_id && !result.duplicate) {
     const [, waRes] = await Promise.all([
-      ensureReceiptPdfStored(result.bill_id),
+      ensureReceiptPdfStored(result.bill_id, { includeSignedUrl: false }),
       dispatchPaymentReceiptWhatsApp({ billId: result.bill_id }),
     ]);
     whatsappStatus = waRes.status;
@@ -83,6 +87,13 @@ export async function collectPaymentAction(
 
 export async function retryReceiptWhatsAppAction(billId: string) {
   await requireStaff();
+  if (!billIdSchema.safeParse(billId).success) {
+    return {
+      status: "FAILED" as const,
+      configured: isWhatsAppCloudConfigured(),
+      error: "Invalid receipt ID.",
+    };
+  }
   const res = await dispatchPaymentReceiptWhatsApp({
     billId,
     isRetry: true,
@@ -93,6 +104,9 @@ export async function retryReceiptWhatsAppAction(billId: string) {
 
 export async function markReceiptSharedAction(billId: string) {
   await requireStaff();
+  if (!billIdSchema.safeParse(billId).success) {
+    return { error: "Invalid receipt ID." };
+  }
   const supabase = await createClient();
 
   const { error } = await supabase

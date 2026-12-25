@@ -313,7 +313,7 @@ export async function registerCompleteMemberAction(
 
   if (result.bill_id && !result.duplicate) {
     const [, waRes] = await Promise.all([
-      ensureReceiptPdfStored(result.bill_id),
+      ensureReceiptPdfStored(result.bill_id, { includeSignedUrl: false }),
       dispatchPaymentReceiptWhatsApp({ billId: result.bill_id }),
     ]);
     whatsappStatus = waRes.status;
