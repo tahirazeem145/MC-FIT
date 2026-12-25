@@ -84,11 +84,19 @@ export interface AnnouncementHistoryItem {
   };
 }
 
+export interface EligibleAnnouncementRecipient {
+  id: string;
+  fullName: string;
+  phone: string;
+}
+
 interface SettingsClientProps {
   settings: GymSettingsRow;
   trainers: Profile[];
   owner: Profile;
   activeWhatsAppCount: number;
+  eligibleRecipients: EligibleAnnouncementRecipient[];
+  imageAnnouncementEnabled: boolean;
   announcements: AnnouncementHistoryItem[];
 }
 
@@ -97,6 +105,8 @@ export function SettingsClient({
   trainers,
   owner,
   activeWhatsAppCount,
+  eligibleRecipients,
+  imageAnnouncementEnabled,
   announcements,
 }: SettingsClientProps) {
   const router = useRouter();
@@ -143,11 +153,30 @@ export function SettingsClient({
   const [annImageUrl, setAnnImageUrl] = useState("");
   const [annImagePath, setAnnImagePath] = useState("");
   const [uploadingAnnImage, setUploadingAnnImage] = useState(false);
+  const [selectedRecipientIds, setSelectedRecipientIds] = useState<string[]>(
+    () => eligibleRecipients.map((r) => r.id)
+  );
   const [confirmAnnOpen, setConfirmAnnOpen] = useState(false);
   const [sendingAnn, setSendingAnn] = useState(false);
   const [retryingAnnId, setRetryingAnnId] = useState<string | null>(null);
 
+  const selectedRecipients = eligibleRecipients.filter((r) =>
+    selectedRecipientIds.includes(r.id)
+  );
+
+  function toggleRecipient(id: string) {
+    setSelectedRecipientIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
   async function handleUploadAnnouncementImage(file: File) {
+    if (!imageAnnouncementEnabled) {
+      toast.error(
+        "Image announcements are temporarily unavailable until an approved Meta image-header template is configured."
+      );
+      return;
+    }
     setUploadingAnnImage(true);
     const fd = new FormData();
     fd.append("file", file);
@@ -173,8 +202,14 @@ export function SettingsClient({
       toast.error("Please enter an announcement message.");
       return;
     }
-    if (activeWhatsAppCount === 0) {
-      toast.error("No eligible active WhatsApp members found.");
+    if (annImageUrl && !imageAnnouncementEnabled) {
+      toast.error(
+        "Image announcements are temporarily unavailable. Remove the image to send a text-only announcement."
+      );
+      return;
+    }
+    if (selectedRecipients.length === 0) {
+      toast.error("Select at least one eligible recipient before sending.");
       return;
     }
     setConfirmAnnOpen(true);
@@ -187,6 +222,7 @@ export function SettingsClient({
       message_body: annMessage.trim(),
       image_url: annImageUrl || null,
       image_storage_path: annImagePath || null,
+      selected_member_ids: selectedRecipients.map((r) => r.id),
     });
     setSendingAnn(false);
 
@@ -205,7 +241,7 @@ export function SettingsClient({
       toast.warning(res.warning, { duration: 7000 });
     } else {
       toast.success(
-        `Announcement sent to ${res.sentCount ?? 0} of ${res.totalEligible ?? 0} eligible active members!`
+        `Announcement sent to ${res.sentCount ?? 0} of ${res.totalEligible ?? 0} selected recipients!`
       );
     }
     router.refresh();
@@ -679,9 +715,23 @@ export function SettingsClient({
                   />
                 </div>
 
-                {/* 3. Optional Image Upload with Preview */}
+                {/* 3. Optional Image Attachment (Disabled until image-header template is approved) */}
                 <div className="space-y-2">
-                  <Label>Optional Image Attachment (JPG, PNG, WebP · Max 5 MB)</Label>
+                  <Label>
+                    Image Attachment{" "}
+                    {imageAnnouncementEnabled
+                      ? "(JPG, PNG, WebP · Max 5 MB)"
+                      : "(Temporarily Unavailable)"}
+                  </Label>
+                  {!imageAnnouncementEnabled ? (
+                    <div className="rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-4 py-3 text-xs text-[#FCD34D]">
+                      Image announcements are temporarily unavailable until an
+                      approved Meta image-header template is configured. Text-only
+                      announcements via{" "}
+                      <span className="font-semibold">gym_announcement</span>{" "}
+                      are active.
+                    </div>
+                  ) : null}
                   {annImageUrl ? (
                     <div className="flex flex-col gap-3 rounded-xl border border-[#262B3D] bg-[#161923] p-3 sm:flex-row sm:items-center sm:justify-between">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -691,20 +741,6 @@ export function SettingsClient({
                         className="h-28 w-44 rounded-lg border border-[#262B3D] object-cover"
                       />
                       <div className="flex flex-wrap gap-2">
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#262B3D] bg-[#11131C] px-3 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#1E2331]">
-                          <ImagePlus className="h-3.5 w-3.5" />
-                          Replace Image
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            className="hidden"
-                            disabled={uploadingAnnImage}
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleUploadAnnouncementImage(file);
-                            }}
-                          />
-                        </label>
                         <Button
                           type="button"
                           variant="outline"
@@ -720,7 +756,7 @@ export function SettingsClient({
                         </Button>
                       </div>
                     </div>
-                  ) : (
+                  ) : imageAnnouncementEnabled ? (
                     <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#262B3D] bg-[#161923]/60 px-4 py-6 text-xs font-semibold text-[#94A3B8] transition hover:border-[#F97316]/60 hover:text-[#F8FAFC]">
                       <ImagePlus className="h-4 w-4 text-[#F97316]" />
                       {uploadingAnnImage
@@ -737,30 +773,97 @@ export function SettingsClient({
                         }}
                       />
                     </label>
-                  )}
+                  ) : null}
                 </div>
 
-                {/* 4. Eligible Active Members Count */}
-                <div className="flex items-center justify-between rounded-xl border border-[#262B3D] bg-[#161923] px-4 py-3 text-xs">
-                  <span className="text-[#94A3B8]">
-                    Eligible Active Members (consented &amp; valid phone)
-                  </span>
-                  <span className="font-bold text-[#10B981]">
-                    {activeWhatsAppCount}{" "}
-                    {activeWhatsAppCount === 1 ? "recipient" : "recipients"}
-                  </span>
+                {/* 4. Recipient Selection & Safety */}
+                <div className="space-y-3 rounded-xl border border-[#262B3D] bg-[#161923] p-4 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-[#F8FAFC]">
+                        Select Recipients ({selectedRecipients.length} of{" "}
+                        {eligibleRecipients.length} eligible)
+                      </p>
+                      <p className="text-[11px] text-[#94A3B8]">
+                        Only active, consented members with valid WhatsApp
+                        numbers are listed.
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setSelectedRecipientIds(
+                            eligibleRecipients.map((r) => r.id)
+                          )
+                        }
+                        className="h-7 rounded-full border-[#262B3D] px-2.5 text-[11px]"
+                      >
+                        Select All
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedRecipientIds([])}
+                        className="h-7 rounded-full border-[#262B3D] px-2.5 text-[11px]"
+                      >
+                        Clear
+                      </Button>
+                    </div>
+                  </div>
+
+                  {eligibleRecipients.length > 0 ? (
+                    <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
+                      {eligibleRecipients.map((recipient) => {
+                        const checked = selectedRecipientIds.includes(
+                          recipient.id
+                        );
+                        return (
+                          <label
+                            key={recipient.id}
+                            className="flex cursor-pointer items-center justify-between rounded-lg border border-[#262B3D]/80 bg-[#11131C] px-3 py-2 hover:border-[#F97316]/40"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={() =>
+                                  toggleRecipient(recipient.id)
+                                }
+                              />
+                              <span className="font-medium text-[#F8FAFC]">
+                                {recipient.fullName}
+                              </span>
+                            </div>
+                            <span className="font-mono text-[11px] text-[#94A3B8]">
+                              {recipient.phone}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[#94A3B8]">
+                      No eligible active members with WhatsApp consent found.
+                    </p>
+                  )}
                 </div>
 
                 {/* 5. SEND ANNOUNCEMENT Button */}
                 <Button
                   type="submit"
                   disabled={
-                    sendingAnn || uploadingAnnImage || activeWhatsAppCount === 0
+                    sendingAnn ||
+                    uploadingAnnImage ||
+                    selectedRecipients.length === 0 ||
+                    Boolean(annImageUrl && !imageAnnouncementEnabled)
                   }
                   className="h-11 rounded-full bg-[#F97316] px-6 font-bold text-white hover:bg-[#EA580C]"
                 >
                   <Send className="mr-2 h-4 w-4" />
-                  SEND ANNOUNCEMENT
+                  SEND ANNOUNCEMENT ({selectedRecipients.length})
                 </Button>
               </form>
             </CardContent>
@@ -861,14 +964,24 @@ export function SettingsClient({
                 <DialogDescription className="text-[#94A3B8]">
                   This will send individually to{" "}
                   <strong className="text-[#10B981]">
-                    {activeWhatsAppCount} eligible active{" "}
-                    {activeWhatsAppCount === 1 ? "member" : "members"}
+                    {selectedRecipients.length} selected{" "}
+                    {selectedRecipients.length === 1 ? "recipient" : "recipients"}
                   </strong>
                   .
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-3 rounded-xl border border-[#262B3D] bg-[#161923] p-4 text-sm">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                    Recipients ({selectedRecipients.length})
+                  </p>
+                  <p className="mt-1 text-xs text-[#E0E7FF]">
+                    {selectedRecipients
+                      .map((r) => `${r.fullName} (${r.phone})`)
+                      .join(", ")}
+                  </p>
+                </div>
                 <div>
                   <p className="text-[11px] font-semibold uppercase text-[#94A3B8]">
                     Title

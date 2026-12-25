@@ -30,9 +30,10 @@ export default async function SettingsPage() {
       .in("membership_status", ["active", "expiring_soon"]),
     supabase
       .from("members")
-      .select("id, phone")
+      .select("id, full_name, phone")
       .eq("is_archived", false)
-      .eq("whatsapp_marketing_consent", true),
+      .eq("whatsapp_marketing_consent", true)
+      .order("full_name", { ascending: true }),
     supabase
       .from("whatsapp_announcements")
       .select(
@@ -42,15 +43,22 @@ export default async function SettingsPage() {
       .limit(10),
   ]);
 
-  const validPhoneIds = new Set(
-    (consentedMembers ?? [])
-      .filter((m) => m.phone.replace(/\D/g, "").length >= 10)
-      .map((m) => m.id)
+  const activeMemberIds = new Set(
+    (activeMemberships ?? []).map((ms) => ms.member_id)
   );
-  const activeWhatsAppIds = new Set(
-    (activeMemberships ?? [])
-      .map((ms) => ms.member_id)
-      .filter((id) => validPhoneIds.has(id))
+  const eligibleRecipients = (consentedMembers ?? [])
+    .filter(
+      (m) =>
+        activeMemberIds.has(m.id) && m.phone.replace(/\D/g, "").length >= 10
+    )
+    .map((m) => ({
+      id: m.id,
+      fullName: m.full_name,
+      phone: m.phone,
+    }));
+
+  const imageAnnouncementEnabled = Boolean(
+    process.env.WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME?.trim()
   );
 
   const announcements: AnnouncementHistoryItem[] = (announcementRows ?? []).map(
@@ -88,7 +96,9 @@ export default async function SettingsPage() {
       settings={settings as GymSettingsRow}
       trainers={(trainers ?? []) as Profile[]}
       owner={owner}
-      activeWhatsAppCount={activeWhatsAppIds.size}
+      activeWhatsAppCount={eligibleRecipients.length}
+      eligibleRecipients={eligibleRecipients}
+      imageAnnouncementEnabled={imageAnnouncementEnabled}
       announcements={announcements}
     />
   );

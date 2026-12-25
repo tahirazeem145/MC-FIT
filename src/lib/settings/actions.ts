@@ -322,6 +322,10 @@ const generalAnnouncementSchema = z.object({
     .max(2000),
   image_url: z.string().url().optional().nullable().or(z.literal("")),
   image_storage_path: z.string().optional().nullable().or(z.literal("")),
+  selected_member_ids: z
+    .array(z.string().uuid())
+    .min(1, "Select at least one eligible recipient before sending.")
+    .optional(),
 });
 
 export interface AnnouncementDeliverySummary {
@@ -354,6 +358,24 @@ export async function sendGeneralAnnouncementAction(
   const messageBody = parsed.data.message_body;
   const imageUrl = parsed.data.image_url || null;
   const imageStoragePath = parsed.data.image_storage_path || null;
+  const selectedIds = parsed.data.selected_member_ids
+    ? new Set(parsed.data.selected_member_ids)
+    : null;
+
+  const requiredTemplateEnv = imageUrl
+    ? "WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME"
+    : "WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME";
+  const selectedTemplateName = imageUrl
+    ? process.env.WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME?.trim() || null
+    : process.env.WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME?.trim() || null;
+
+  // Reject unsupported image announcements upfront instead of silently dropping the image or failing after insert.
+  if (imageUrl && !selectedTemplateName) {
+    return {
+      error:
+        "Image announcements are temporarily unavailable until an approved Meta image-header template is configured. Remove the image to send a text-only announcement.",
+    };
+  }
 
   const [{ data: activeMemberships }, { data: members }] = await Promise.all([
     admin
@@ -372,12 +394,15 @@ export async function sendGeneralAnnouncementAction(
     string,
     { memberId: string; fullName: string; phone: string }
   >();
+  const seenPhones = new Set<string>();
 
   for (const ms of activeMemberships ?? []) {
+    if (selectedIds && !selectedIds.has(ms.member_id)) continue;
     const member = memberMap.get(ms.member_id);
     if (!member || targets.has(member.id)) continue;
     const digits = normalizeWhatsAppDigits(member.phone);
-    if (!digits || digits.length < 10) continue;
+    if (!digits || digits.length < 10 || seenPhones.has(digits)) continue;
+    seenPhones.add(digits);
     targets.set(member.id, {
       memberId: member.id,
       fullName: member.full_name,
@@ -388,7 +413,9 @@ export async function sendGeneralAnnouncementAction(
   const targetList = Array.from(targets.values());
   if (targetList.length === 0) {
     return {
-      error: "No eligible active members with WhatsApp consent and valid phone numbers found.",
+      error: selectedIds
+        ? "None of the selected recipients are active with WhatsApp marketing consent and a valid phone number."
+        : "No eligible active members with WhatsApp consent and valid phone numbers found.",
     };
   }
 
@@ -408,7 +435,9 @@ export async function sendGeneralAnnouncementAction(
   if (annErr || !announcement) {
     return {
       error:
-        "Could not save announcement record. Ensure the whatsapp_announcements migration has been applied.",
+        annErr?.message
+          ? `Could not save announcement record: ${annErr.message}`
+          : "Could not save announcement record. Ensure the whatsapp_announcements migration has been applied.",
     };
   }
 
@@ -434,13 +463,6 @@ export async function sendGeneralAnnouncementAction(
 
   const nowIso = new Date().toISOString();
 
-  const requiredTemplateEnv = imageUrl
-    ? "WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME"
-    : "WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME";
-  const selectedTemplateName = imageUrl
-    ? process.env.WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME?.trim() || null
-    : process.env.WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME?.trim() || null;
-
   let templateApproved = false;
   let templateBlockReason: string | undefined;
 
@@ -448,9 +470,7 @@ export async function sendGeneralAnnouncementAction(
     templateBlockReason =
       "Meta WhatsApp Cloud API credentials are not configured; messages are queued.";
   } else if (!selectedTemplateName) {
-    templateBlockReason = imageUrl
-      ? `Image announcements require an approved image-header template (${requiredTemplateEnv}). Text-only announcements are supported via gym_announcement.`
-      : `No approved announcement template is configured (${requiredTemplateEnv}).`;
+    templateBlockReason = `No approved announcement template is configured (${requiredTemplateEnv}).`;
   } else {
     const approval = await checkWhatsAppTemplateApproved(selectedTemplateName);
     templateApproved = approval.approved;
@@ -563,6 +583,16 @@ export async function retryFailedAnnouncementAction(
 
   if (!announcement) {
     return { error: "Announcement not found." };
+  }
+
+  if (
+    announcement.image_url &&
+    !process.env.WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME?.trim()
+  ) {
+    return {
+      error:
+        "Cannot retry image announcement until an approved image-header template (WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME) is configured.",
+    };
   }
 
   const { data: failedRows } = await admin
