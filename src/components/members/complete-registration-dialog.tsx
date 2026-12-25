@@ -94,21 +94,14 @@ export function CompleteRegistrationDialog({
 
   // Section B: Membership Details
   const [assignMembership, setAssignMembership] = useState(true);
-  const [planId, setPlanId] = useState(defaultPlan?.id ?? "");
-  const [monthsInput, setMonthsInput] = useState(
-    defaultPlan?.duration_months ? String(defaultPlan.duration_months) : "1"
-  );
+  const [monthsInput, setMonthsInput] = useState("1");
   const [dateMode, setDateMode] = useState<"auto" | "custom">("auto");
   const [startDate, setStartDate] = useState(getTodayIST());
   const [customEndDate, setCustomEndDate] = useState("");
-  const [feeInput, setFeeInput] = useState(
-    defaultPlan ? String(defaultPlan.price) : ""
-  );
+  const [feeInput, setFeeInput] = useState("");
 
   // Section C: Payment Details
-  const [amountPaidInput, setAmountPaidInput] = useState(
-    defaultPlan ? String(defaultPlan.price) : ""
-  );
+  const [amountPaidInput, setAmountPaidInput] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "upi">("cash");
   const [transactionRef, setTransactionRef] = useState("");
   const [upiConfirmed, setUpiConfirmed] = useState(false);
@@ -131,15 +124,12 @@ export function CompleteRegistrationDialog({
     setWhatsappReceiptConsent(true);
     setWhatsappMarketingConsent(true);
     setAssignMembership(true);
-    setPlanId(firstPlan?.id ?? "");
-    setMonthsInput(
-      firstPlan?.duration_months ? String(firstPlan.duration_months) : "1"
-    );
+    setMonthsInput("1");
     setDateMode("auto");
     setStartDate(today);
     setCustomEndDate(calculatePlanEndDate(today, firstPlan));
-    setFeeInput(firstPlan ? String(firstPlan.price) : "");
-    setAmountPaidInput(firstPlan ? String(firstPlan.price) : "");
+    setFeeInput("");
+    setAmountPaidInput("");
     setPaymentMethod("cash");
     setTransactionRef("");
     setUpiConfirmed(false);
@@ -154,21 +144,25 @@ export function CompleteRegistrationDialog({
     onOpenChange(nextOpen);
   }
 
-  const selectedPlan = activePlans.find((p) => p.id === planId);
   const customMonths = useMemo(() => {
     const parsed = Math.floor(Number(monthsInput));
     return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
   }, [monthsInput]);
 
+  const resolvedPlan = useMemo(
+    () =>
+      activePlans.find((p) => p.duration_months === customMonths) ??
+      defaultPlan ??
+      plans[0],
+    [activePlans, customMonths, defaultPlan, plans]
+  );
+
   const autoEndDate = useMemo(() => {
     if (!startDate) return "";
     const start = new Date(`${startDate}T00:00:00`);
     if (Number.isNaN(start.getTime())) return "";
-    if (selectedPlan?.duration_days && !selectedPlan.duration_months) {
-      return format(addDays(start, selectedPlan.duration_days), "yyyy-MM-dd");
-    }
     return format(addMonths(start, customMonths), "yyyy-MM-dd");
-  }, [startDate, customMonths, selectedPlan]);
+  }, [startDate, customMonths]);
 
   const finalEndDate =
     dateMode === "custom" && customEndDate ? customEndDate : autoEndDate;
@@ -194,20 +188,6 @@ export function CompleteRegistrationDialog({
     return "Pending Payment";
   }, [assignMembership, totalFee, amountPaid]);
 
-  function handlePlanChange(nextId: string | null) {
-    const id = nextId ?? "";
-    setPlanId(id);
-    const plan = activePlans.find((p) => p.id === id);
-    if (plan) {
-      setMonthsInput(String(plan.duration_months ?? 1));
-      setFeeInput(String(plan.price));
-      setAmountPaidInput(String(plan.price));
-      if (dateMode === "custom") {
-        setCustomEndDate(calculatePlanEndDate(startDate, plan));
-      }
-    }
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (submitting) return;
@@ -225,8 +205,12 @@ export function CompleteRegistrationDialog({
     }
 
     if (assignMembership) {
-      if (!planId || !selectedPlan) {
-        toast.error("Please select a membership package.");
+      if (!resolvedPlan?.id) {
+        toast.error("No membership plan found in settings. Please create one first.");
+        return;
+      }
+      if (!feeInput.trim() || Number.isNaN(Number(feeInput)) || Number(feeInput) < 0) {
+        toast.error("Please enter a valid membership fee.");
         return;
       }
       if (!startDate || !finalEndDate || finalEndDate < startDate) {
@@ -261,7 +245,7 @@ export function CompleteRegistrationDialog({
       joining_date: joiningDate,
       notes: notes.trim(),
       assign_membership: assignMembership,
-      plan_id: assignMembership ? planId : "",
+      plan_id: assignMembership ? (resolvedPlan?.id ?? "") : "",
       date_mode: dateMode,
       start_date: assignMembership ? startDate : "",
       end_date: assignMembership ? finalEndDate : "",
@@ -464,34 +448,12 @@ export function CompleteRegistrationDialog({
                     Section B — Membership Details
                   </h3>
                   <Badge className="border-[#F97316]/30 bg-[#F97316]/15 text-xs text-[#F97316]">
-                    Duration:{" "}
-                    {selectedPlan?.duration_days && !selectedPlan.duration_months
-                      ? getDurationLabel(selectedPlan)
-                      : `${customMonths} ${customMonths === 1 ? "Month" : "Months"}`}
+                    Duration: {customMonths}{" "}
+                    {customMonths === 1 ? "Month" : "Months"}
                   </Badge>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label>Membership Package *</Label>
-                    <Select value={planId} onValueChange={handlePlanChange}>
-                      <SelectTrigger className="w-full border-[#262B3D] bg-[#161923] text-[#F8FAFC]">
-                        <SelectValue placeholder="Select a membership package...">
-                          {selectedPlan
-                            ? `${selectedPlan.name} – ${formatINR(selectedPlan.price)}`
-                            : undefined}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent className="border-[#262B3D] bg-[#11131C] text-[#F8FAFC]">
-                        {activePlans.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.name} – {formatINR(p.price)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
                   {/* Date Mode Toggle */}
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label>Date Management</Label>
@@ -818,9 +780,11 @@ export function CompleteRegistrationDialog({
                 </p>
               </div>
               <div>
-                <p className="text-[#94A3B8]">Selected Membership</p>
+                <p className="text-[#94A3B8]">Duration</p>
                 <p className="font-semibold text-[#E0E7FF]">
-                  {assignMembership ? (selectedPlan?.name ?? "—") : "Profile Only"}
+                  {assignMembership
+                    ? `${customMonths} ${customMonths === 1 ? "Month" : "Months"}`
+                    : "Profile Only"}
                 </p>
               </div>
               {assignMembership ? (
