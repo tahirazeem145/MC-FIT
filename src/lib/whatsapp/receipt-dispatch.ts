@@ -3,10 +3,10 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ReceiptPdfDocument } from "@/components/receipts/receipt-pdf";
 import {
+  checkWhatsAppTemplateApproved,
   getWhatsAppTemplateName,
   isWhatsAppCloudConfigured,
   normalizeWhatsAppDigits,
-  sendReceiptDocumentWithMedia,
   sendReceiptTemplateWithMedia,
   uploadWhatsAppMediaPdf,
 } from "@/lib/whatsapp/cloud-api";
@@ -118,7 +118,6 @@ export async function dispatchPaymentReceiptWhatsApp(params: {
     }
 
     const templateName = getWhatsAppTemplateName();
-    const deliveryMode = templateName ? "template" : "document";
     const nextAttempt = (existing?.attempt_count ?? 0) + 1;
 
     await admin.from("whatsapp_messages").upsert(
@@ -129,7 +128,7 @@ export async function dispatchPaymentReceiptWhatsApp(params: {
         message_type: "payment_receipt",
         idempotency_key: idempotencyKey,
         recipient_phone: recipientDigits || snapshot.member_phone,
-        delivery_mode: deliveryMode,
+        delivery_mode: "template",
         template_name: templateName,
         status: "QUEUED",
         error_message: null,
@@ -140,9 +139,10 @@ export async function dispatchPaymentReceiptWhatsApp(params: {
       { onConflict: "payment_id,message_type" }
     );
 
-    if (!isWhatsAppCloudConfigured()) {
-      const msg =
-        "WhatsApp Business Cloud API credentials are not configured yet.";
+    if (!isWhatsAppCloudConfigured() || !templateName) {
+      const msg = !isWhatsAppCloudConfigured()
+        ? "WhatsApp Business Cloud API credentials are not configured yet."
+        : "WHATSAPP_TEMPLATE_NAME is not configured; approved Utility template required outside the 24-hour window.";
       await admin
         .from("whatsapp_messages")
         .update({
@@ -153,7 +153,29 @@ export async function dispatchPaymentReceiptWhatsApp(params: {
         .eq("payment_id", paymentId)
         .eq("message_type", "payment_receipt");
 
-      return { status: "FAILED", configured: false, error: msg };
+      return {
+        status: "FAILED",
+        configured: isWhatsAppCloudConfigured(),
+        error: msg,
+      };
+    }
+
+    const approval = await checkWhatsAppTemplateApproved(templateName);
+    if (!approval.approved) {
+      const msg =
+        approval.reason ??
+        `Template "${templateName}" is not APPROVED yet; queued safely for retry.`;
+      await admin
+        .from("whatsapp_messages")
+        .update({
+          status: "FAILED",
+          error_message: msg,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("payment_id", paymentId)
+        .eq("message_type", "payment_receipt");
+
+      return { status: "FAILED", configured: true, error: msg };
     }
 
     // Generate PDF using existing ReceiptPdfDocument
@@ -191,21 +213,15 @@ export async function dispatchPaymentReceiptWhatsApp(params: {
       { maximumFractionDigits: 2 }
     );
 
-    const sendRes = templateName
-      ? await sendReceiptTemplateWithMedia({
-          toPhone: recipientDigits,
-          mediaId: mediaRes.mediaId,
-          filename,
-          memberName: snapshot.member_name,
-          amountPlain,
-          billNumber: bill.bill_number,
-          templateName,
-        })
-      : await sendReceiptDocumentWithMedia({
-          toPhone: recipientDigits,
-          mediaId: mediaRes.mediaId,
-          filename,
-        });
+    const sendRes = await sendReceiptTemplateWithMedia({
+      toPhone: recipientDigits,
+      mediaId: mediaRes.mediaId,
+      filename,
+      memberName: snapshot.member_name,
+      amountPlain,
+      billNumber: bill.bill_number,
+      templateName,
+    });
 
     if (!sendRes.ok) {
       await admin

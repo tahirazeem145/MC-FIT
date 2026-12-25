@@ -1,3 +1,12 @@
+import {
+  buildAnnouncementTemplatePayload,
+  buildExpiryTemplatePayload,
+  buildReceiptTemplatePayload,
+  normalizeWhatsAppDigits,
+} from "@/lib/whatsapp/templates";
+
+export { normalizeWhatsAppDigits };
+
 export function getWhatsAppApiVersion(): string {
   return process.env.WHATSAPP_API_VERSION?.trim() || "v27.0";
 }
@@ -11,11 +20,6 @@ export function isWhatsAppCloudConfigured(): boolean {
     process.env.WHATSAPP_ACCESS_TOKEN?.trim() &&
       process.env.WHATSAPP_PHONE_NUMBER_ID?.trim()
   );
-}
-
-export function normalizeWhatsAppDigits(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  return digits.length === 10 ? `91${digits}` : digits;
 }
 
 export interface WhatsAppMediaUploadResult {
@@ -135,38 +139,17 @@ export async function sendReceiptTemplateWithMedia(params: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to,
-        type: "template",
-        template: {
-          name: params.templateName,
-          language: { code: "en" },
-          components: [
-            {
-              type: "header",
-              parameters: [
-                {
-                  type: "document",
-                  document: {
-                    id: params.mediaId,
-                    filename: params.filename,
-                  },
-                },
-              ],
-            },
-            {
-              type: "body",
-              parameters: [
-                { type: "text", text: params.memberName },
-                { type: "text", text: params.amountPlain },
-                { type: "text", text: params.billNumber },
-              ],
-            },
-          ],
-        },
-      }),
+      body: JSON.stringify(
+        buildReceiptTemplatePayload({
+          to,
+          templateName: params.templateName,
+          mediaId: params.mediaId,
+          filename: params.filename,
+          memberName: params.memberName,
+          amountPlain: params.amountPlain,
+          billNumber: params.billNumber,
+        })
+      ),
     }
   );
 
@@ -361,9 +344,9 @@ export async function sendWhatsAppPdfDocument(params: {
 
 /**
  * Sends a general gym announcement via Meta WhatsApp Cloud API.
- * - Uses approved Utility/Marketing template when WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME
- *   (or WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME for image headers) is configured.
- * - Otherwise sends a free-form image/text message (valid inside 24h service window).
+ * Uses approved Marketing template (WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME for text-only,
+ * or WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME for image-header announcements).
+ * Never falls back to free-form text/image messages outside the 24h service window.
  */
 export async function sendWhatsAppAnnouncementMessage(params: {
   toPhone: string;
@@ -376,7 +359,7 @@ export async function sendWhatsAppAnnouncementMessage(params: {
   configured: boolean;
   templateUsed: boolean;
   templateName: string | null;
-  deliveryMode: "template" | "text" | "image";
+  deliveryMode: "template";
   messageId?: string;
   error?: string;
 }> {
@@ -390,20 +373,28 @@ export async function sendWhatsAppAnnouncementMessage(params: {
 
   const hasImage = Boolean(params.imageUrl?.trim());
   const selectedTemplate = hasImage ? imageTemplate : textTemplate;
-  const deliveryMode: "template" | "text" | "image" = selectedTemplate
-    ? "template"
-    : hasImage
-      ? "image"
-      : "text";
 
   if (!token || !phoneNumberId) {
     return {
       ok: false,
       configured: false,
-      templateUsed: Boolean(selectedTemplate),
+      templateUsed: false,
       templateName: selectedTemplate,
-      deliveryMode,
+      deliveryMode: "template",
       error: "WhatsApp Business Cloud API credentials are not configured.",
+    };
+  }
+
+  if (!selectedTemplate) {
+    return {
+      ok: false,
+      configured: true,
+      templateUsed: false,
+      templateName: null,
+      deliveryMode: "template",
+      error: hasImage
+        ? "Image announcements require an approved image-header template (WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME)."
+        : "Text announcements require an approved template (WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME).",
     };
   }
 
@@ -412,70 +403,21 @@ export async function sendWhatsAppAnnouncementMessage(params: {
     return {
       ok: false,
       configured: true,
-      templateUsed: Boolean(selectedTemplate),
+      templateUsed: false,
       templateName: selectedTemplate,
-      deliveryMode,
+      deliveryMode: "template",
       error: "Invalid member phone number.",
     };
   }
 
-  const formattedText = `*${params.title}*\n\n${params.messageBody}`;
-
-  const payload = selectedTemplate
-    ? {
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to,
-        type: "template",
-        template: {
-          name: selectedTemplate,
-          language: { code: "en" },
-          components: [
-            ...(hasImage
-              ? [
-                  {
-                    type: "header",
-                    parameters: [
-                      {
-                        type: "image",
-                        image: { link: params.imageUrl! },
-                      },
-                    ],
-                  },
-                ]
-              : []),
-            {
-              type: "body",
-              parameters: [
-                { type: "text", text: params.memberName },
-                { type: "text", text: params.title },
-                { type: "text", text: params.messageBody },
-              ],
-            },
-          ],
-        },
-      }
-    : hasImage
-      ? {
-          messaging_product: "whatsapp",
-          recipient_type: "individual",
-          to,
-          type: "image",
-          image: {
-            link: params.imageUrl!,
-            caption: formattedText.slice(0, 1024),
-          },
-        }
-      : {
-          messaging_product: "whatsapp",
-          recipient_type: "individual",
-          to,
-          type: "text",
-          text: {
-            preview_url: false,
-            body: formattedText,
-          },
-        };
+  const payload = buildAnnouncementTemplatePayload({
+    to,
+    templateName: selectedTemplate,
+    memberName: params.memberName,
+    title: params.title,
+    messageBody: params.messageBody,
+    imageUrl: params.imageUrl,
+  });
 
   const response = await fetch(
     `https://graph.facebook.com/${version}/${phoneNumberId}/messages`,
@@ -498,9 +440,9 @@ export async function sendWhatsAppAnnouncementMessage(params: {
     return {
       ok: false,
       configured: true,
-      templateUsed: Boolean(selectedTemplate),
+      templateUsed: true,
       templateName: selectedTemplate,
-      deliveryMode,
+      deliveryMode: "template",
       error:
         json.error?.message ??
         `WhatsApp announcement send failed (${response.status}).`,
@@ -510,9 +452,9 @@ export async function sendWhatsAppAnnouncementMessage(params: {
   return {
     ok: true,
     configured: true,
-    templateUsed: Boolean(selectedTemplate),
+    templateUsed: true,
     templateName: selectedTemplate,
-    deliveryMode,
+    deliveryMode: "template",
     messageId: json.messages?.[0]?.id,
   };
 }
@@ -594,10 +536,11 @@ export async function checkWhatsAppTemplateApproved(templateName: string): Promi
 export async function sendExpiryTemplateMessage(params: {
   toPhone: string;
   memberName: string;
-  planName: string;
+  planName?: string;
   endDateDisplay: string;
   daysRemaining: number;
   templateName: string;
+  mode?: "dynamic_3var" | "fixed_7d_2var";
 }): Promise<{
   ok: boolean;
   configured: boolean;
@@ -633,27 +576,16 @@ export async function sendExpiryTemplateMessage(params: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to,
-        type: "template",
-        template: {
-          name: params.templateName,
-          language: { code: "en" },
-          components: [
-            {
-              type: "body",
-              parameters: [
-                { type: "text", text: params.memberName },
-                { type: "text", text: params.planName },
-                { type: "text", text: String(params.daysRemaining) },
-                { type: "text", text: params.endDateDisplay },
-              ],
-            },
-          ],
-        },
-      }),
+      body: JSON.stringify(
+        buildExpiryTemplatePayload({
+          to,
+          templateName: params.templateName,
+          mode: params.mode ?? "dynamic_3var",
+          memberName: params.memberName,
+          daysRemaining: params.daysRemaining,
+          endDateDisplay: params.endDateDisplay,
+        })
+      ),
     }
   );
 

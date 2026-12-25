@@ -6,6 +6,7 @@ import {
   normalizeWhatsAppDigits,
   sendExpiryTemplateMessage,
 } from "@/lib/whatsapp/cloud-api";
+import { resolveExpiryTemplateConfig } from "@/lib/whatsapp/templates";
 
 export interface DispatchExpiryResult {
   status: "sent" | "queued" | "failed" | "skipped";
@@ -94,11 +95,24 @@ export async function dispatchExpiryReminderWhatsApp(params: {
     return { status: "failed", error: "Invalid member phone number." };
   }
 
-  const templateName = process.env.WHATSAPP_EXPIRY_TEMPLATE_NAME?.trim() || null;
-  if (!templateName || !isWhatsAppCloudConfigured()) {
-    const msg = !templateName
-      ? "WHATSAPP_EXPIRY_TEMPLATE_NAME is not configured; queued safely without sending."
-      : "WhatsApp Cloud API credentials are not configured.";
+  const daysRemaining =
+    reminder.reminder_type === "expiry_7d"
+      ? 7
+      : reminder.reminder_type === "expiry_3d"
+        ? 3
+        : 1;
+
+  const resolved = resolveExpiryTemplateConfig({
+    daysRemaining,
+    dynamicTemplateName: process.env.WHATSAPP_EXPIRY_TEMPLATE_NAME,
+    sevenDayTemplateName: process.env.WHATSAPP_EXPIRY_7D_TEMPLATE_NAME,
+  });
+
+  if (!resolved.allowed || !resolved.templateName || !isWhatsAppCloudConfigured()) {
+    const msg = !isWhatsAppCloudConfigured()
+      ? "WhatsApp Cloud API credentials are not configured."
+      : (resolved.reason ??
+        "WHATSAPP_EXPIRY_TEMPLATE_NAME is not configured; queued safely without sending.");
     await admin
       .from("reminders")
       .update({
@@ -108,6 +122,8 @@ export async function dispatchExpiryReminderWhatsApp(params: {
       .eq("id", reminder.id);
     return { status: "queued", error: msg };
   }
+
+  const templateName = resolved.templateName;
 
   const approval =
     params.precheckedApproval ??
@@ -128,13 +144,6 @@ export async function dispatchExpiryReminderWhatsApp(params: {
     return { status: "queued", error: msg };
   }
 
-  const daysRemaining =
-    reminder.reminder_type === "expiry_7d"
-      ? 7
-      : reminder.reminder_type === "expiry_3d"
-        ? 3
-        : 1;
-
   const sendRes = await sendExpiryTemplateMessage({
     toPhone: phoneDigits,
     memberName: memberObj.full_name,
@@ -142,6 +151,7 @@ export async function dispatchExpiryReminderWhatsApp(params: {
     endDateDisplay: msObj?.end_date ? formatDisplayDate(msObj.end_date) : "",
     daysRemaining,
     templateName,
+    mode: resolved.mode === "fixed_7d_2var" ? "fixed_7d_2var" : "dynamic_3var",
   });
 
   const nextAttempt = (reminder.attempt_count ?? 0) + 1;

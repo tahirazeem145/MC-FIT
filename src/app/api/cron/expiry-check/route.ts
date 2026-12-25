@@ -136,16 +136,40 @@ export async function GET(request: Request) {
     insertedIds = (inserted ?? []).map((r) => r.id);
   }
 
-  const templateName = process.env.WHATSAPP_EXPIRY_TEMPLATE_NAME?.trim() || null;
-  const precheckedApproval =
-    templateName && isWhatsAppCloudConfigured()
-      ? await checkWhatsAppTemplateApproved(templateName)
-      : {
-          approved: false,
-          reason: templateName
-            ? "WhatsApp Cloud API credentials are not configured."
-            : "WHATSAPP_EXPIRY_TEMPLATE_NAME is not configured.",
-        };
+  const dynamicTemplate = process.env.WHATSAPP_EXPIRY_TEMPLATE_NAME?.trim() || null;
+  const fixed7dTemplate =
+    process.env.WHATSAPP_EXPIRY_7D_TEMPLATE_NAME?.trim() || null;
+
+  const approvalCache = new Map<
+    string,
+    { approved: boolean; reason?: string }
+  >();
+
+  async function getTemplateApproval(name: string | null) {
+    if (!name) {
+      return {
+        approved: false,
+        reason: "WHATSAPP_EXPIRY_TEMPLATE_NAME is not configured.",
+      };
+    }
+    if (!isWhatsAppCloudConfigured()) {
+      return {
+        approved: false,
+        reason: "WhatsApp Cloud API credentials are not configured.",
+      };
+    }
+    const cached = approvalCache.get(name);
+    if (cached) return cached;
+    const result = await checkWhatsAppTemplateApproved(name);
+    approvalCache.set(name, result);
+    return result;
+  }
+
+  const primaryTemplateToCheck =
+    dynamicTemplate && dynamicTemplate !== "membership_expiry_7d"
+      ? dynamicTemplate
+      : (dynamicTemplate ?? fixed7dTemplate);
+  const primaryApproval = await getTemplateApproval(primaryTemplateToCheck);
 
   let sentCount = 0;
   let queuedCount = 0;
@@ -154,7 +178,6 @@ export async function GET(request: Request) {
   for (const reminderId of insertedIds) {
     const res = await dispatchExpiryReminderWhatsApp({
       reminderId,
-      precheckedApproval,
     });
     if (res.status === "sent") sentCount += 1;
     else if (res.status === "queued") queuedCount += 1;
@@ -164,8 +187,8 @@ export async function GET(request: Request) {
   return NextResponse.json({
     dateIST: todayIST,
     settings: { remind7d, remind3d, remind1d },
-    templateApproved: precheckedApproval.approved,
-    templateNotice: precheckedApproval.reason ?? null,
+    templateApproved: primaryApproval.approved,
+    templateNotice: primaryApproval.reason ?? null,
     created: insertedIds.length,
     sentCount,
     queuedCount,

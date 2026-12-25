@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOwner } from "@/lib/auth/get-current-user";
 import {
+  checkWhatsAppTemplateApproved,
   isWhatsAppCloudConfigured,
   normalizeWhatsAppDigits,
   sendWhatsAppAnnouncementMessage,
@@ -433,18 +434,46 @@ export async function sendGeneralAnnouncementAction(
 
   const nowIso = new Date().toISOString();
 
+  const requiredTemplateEnv = imageUrl
+    ? "WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME"
+    : "WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME";
+  const selectedTemplateName = imageUrl
+    ? process.env.WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME?.trim() || null
+    : process.env.WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME?.trim() || null;
+
+  let templateApproved = false;
+  let templateBlockReason: string | undefined;
+
+  if (!configured) {
+    templateBlockReason =
+      "Meta WhatsApp Cloud API credentials are not configured; messages are queued.";
+  } else if (!selectedTemplateName) {
+    templateBlockReason = imageUrl
+      ? `Image announcements require an approved image-header template (${requiredTemplateEnv}). Text-only announcements are supported via gym_announcement.`
+      : `No approved announcement template is configured (${requiredTemplateEnv}).`;
+  } else {
+    const approval = await checkWhatsAppTemplateApproved(selectedTemplateName);
+    templateApproved = approval.approved;
+    if (!approval.approved) {
+      templateBlockReason =
+        approval.reason ??
+        `Template "${selectedTemplateName}" is not APPROVED yet; messages are queued safely.`;
+    }
+  }
+
   for (const target of targetList) {
-    if (!configured) {
+    if (!configured || !templateApproved) {
       queuedCount += 1;
       recipientRows.push({
         announcement_id: announcement.id,
         member_id: target.memberId,
         recipient_phone: target.phone,
-        delivery_mode: imageUrl ? "image" : "text",
-        template_name: null,
+        delivery_mode: "template",
+        template_name: selectedTemplateName,
         wa_message_id: null,
         status: "QUEUED",
-        error_message: "WhatsApp Cloud API credentials are not configured.",
+        error_message:
+          templateBlockReason ?? "Template not approved or not configured.",
         attempt_count: 0,
         last_attempted_at: nowIso,
       });
@@ -501,12 +530,9 @@ export async function sendGeneralAnnouncementAction(
 
   revalidatePath("/settings");
 
-  let warning: string | undefined;
-  if (!configured) {
-    warning =
-      "Meta WhatsApp Cloud API credentials are not configured; messages are queued.";
-  } else if (!templateUsed && failedCount > 0) {
-    warning = `No approved announcement template is configured (${imageUrl ? "WHATSAPP_ANNOUNCEMENT_IMAGE_TEMPLATE_NAME" : "WHATSAPP_ANNOUNCEMENT_TEMPLATE_NAME"}). Meta blocks business-initiated messages outside the 24h window without an approved template.${firstError ? ` Meta says: ${firstError}` : ""}`;
+  let warning: string | undefined = templateBlockReason;
+  if (!warning && !templateUsed && failedCount > 0) {
+    warning = `No approved announcement template is configured (${requiredTemplateEnv}). Meta blocks business-initiated messages outside the 24h window without an approved template.${firstError ? ` Meta says: ${firstError}` : ""}`;
   }
 
   return {
