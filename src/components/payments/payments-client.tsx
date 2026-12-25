@@ -28,6 +28,11 @@ import type {
   PendingBalanceItem,
   UpiSettingsInfo,
 } from "@/lib/payments/queries";
+import {
+  matchesBillCreatorFilter,
+  resolveBillCreatorDisplay,
+  type BillCreatorFilter,
+} from "@/lib/payments/bill-creator";
 import { formatDisplayDate, formatINR } from "@/lib/utils/format";
 
 interface PaymentsClientProps {
@@ -61,6 +66,7 @@ export function PaymentsClient({
   );
 
   const [search, setSearch] = useState("");
+  const [creatorFilter, setCreatorFilter] = useState<BillCreatorFilter>("all");
   const [collectOpen, setCollectOpen] = useState(shouldOpenCollect);
   const [selectedMembershipId, setSelectedMembershipId] =
     useState(initialMembershipId);
@@ -131,13 +137,37 @@ export function PaymentsClient({
       p.plan_name.toLowerCase().includes(q)
   );
 
-  const filteredPayments = payments.filter(
-    (p) =>
+  const filteredPayments = payments.filter((p) => {
+    const matchesSearch =
       !q ||
       p.member_name.toLowerCase().includes(q) ||
       p.member_phone.includes(q) ||
-      p.bill_number.toLowerCase().includes(q)
-  );
+      p.bill_number.toLowerCase().includes(q);
+    return matchesSearch && matchesBillCreatorFilter(p, creatorFilter);
+  });
+
+  function renderCreatedByBadge(p: PaymentBillRow) {
+    const info = resolveBillCreatorDisplay(p);
+    if (info.category === "owner") {
+      return (
+        <Badge className="bg-[#F97316]/15 text-[#F97316] hover:bg-[#F97316]/15">
+          {info.label}
+        </Badge>
+      );
+    }
+    if (info.category === "trainer") {
+      return (
+        <Badge className="bg-[#6366F1]/15 text-[#A5B4FC] hover:bg-[#6366F1]/15">
+          {info.label}
+        </Badge>
+      );
+    }
+    return (
+      <Badge variant="outline" className="border-[#262B3D] text-[#94A3B8]">
+        {info.label}
+      </Badge>
+    );
+  }
 
   function openCollectFor(membershipId = "") {
     setSelectedMembershipId(membershipId);
@@ -344,12 +374,46 @@ export function PaymentsClient({
           )}
         </TabsContent>
 
-        <TabsContent value="bills" className="mt-4">
+        <TabsContent value="bills" className="mt-4 space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { value: "all", label: "All Bills" },
+                { value: "owner", label: "Owner Generated" },
+                { value: "trainer", label: "Trainer Generated" },
+                { value: "legacy", label: "Legacy / Not Recorded" },
+              ] as const
+            ).map((opt) => (
+              <Button
+                key={opt.value}
+                type="button"
+                size="sm"
+                variant={creatorFilter === opt.value ? "default" : "outline"}
+                onClick={() => setCreatorFilter(opt.value)}
+                className={
+                  creatorFilter === opt.value
+                    ? "bg-[#F97316] text-white hover:bg-[#EA580C]"
+                    : "border-[#262B3D] bg-[#161923] text-[#94A3B8] hover:text-[#F8FAFC]"
+                }
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+
           {filteredPayments.length === 0 ? (
             <EmptyState
               icon={Receipt}
-              title="No bills recorded yet"
-              description="Bills will appear here automatically after payments are collected."
+              title={
+                creatorFilter === "all" && !q
+                  ? "No bills recorded yet"
+                  : "No matching bills found"
+              }
+              description={
+                creatorFilter === "all" && !q
+                  ? "Bills will appear here automatically after payments are collected."
+                  : "Try adjusting your search or creator filter."
+              }
             />
           ) : (
             <Card className="border-[#262B3D] bg-[#11131C]/95 shadow-xs">
@@ -372,6 +436,7 @@ export function PaymentsClient({
                           <p className="text-xs text-[#94A3B8]">
                             {p.plan_name} · {formatDisplayDate(p.payment_date)}
                           </p>
+                          <div className="mt-1.5">{renderCreatedByBadge(p)}</div>
                         </div>
                         <div className="text-right">
                           <p className="text-base font-bold tabular-nums text-[#10B981]">
@@ -424,7 +489,7 @@ export function PaymentsClient({
                         <th className="px-5 py-3.5 font-semibold">Method</th>
                         <th className="px-5 py-3.5 font-semibold">Amount</th>
                         <th className="px-5 py-3.5 font-semibold">
-                          Collected By
+                          Created By
                         </th>
                         <th className="px-5 py-3.5 font-semibold">WhatsApp</th>
                         <th className="px-5 py-3.5 text-right font-semibold">
@@ -468,8 +533,8 @@ export function PaymentsClient({
                           <td className="px-5 py-3.5 font-bold tabular-nums text-[#10B981]">
                             {formatINR(p.amount)}
                           </td>
-                          <td className="px-5 py-3.5 text-xs text-[#94A3B8]">
-                            {p.collected_by_name}
+                          <td className="px-5 py-3.5">
+                            {renderCreatedByBadge(p)}
                           </td>
                           <td className="px-5 py-3.5">
                             <div className="flex flex-col items-start gap-1">

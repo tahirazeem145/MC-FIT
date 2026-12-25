@@ -15,7 +15,7 @@ export default async function BillReceiptPage({
 
   const { data: bill } = await supabase
     .from("bills")
-    .select("id, bill_number, snapshot")
+    .select("id, bill_number, snapshot, created_by, created_by_role, created_by_name")
     .eq("id", billId)
     .single();
 
@@ -27,6 +27,11 @@ export default async function BillReceiptPage({
     <ReceiptViewClient
       billId={bill.id}
       data={bill.snapshot as BillSnapshot}
+      creator={{
+        created_by: bill.created_by,
+        created_by_role: bill.created_by_role,
+        created_by_name: bill.created_by_name,
+      }}
     />
   );
 }

@@ -19,4 +19,6 @@ export interface BillSnapshot {
   payment_method: "cash" | "upi";
   transaction_ref?: string | null;
   collected_by: string;
+  created_by_role?: "owner" | "trainer" | null;
+  created_by_name?: string | null;
 }
