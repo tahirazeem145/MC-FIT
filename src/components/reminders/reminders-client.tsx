@@ -308,7 +308,7 @@ export function RemindersClient({
 
         {/* Tab 1: Expiry & Due Reminders */}
         <TabsContent value="send" className="mt-4 space-y-4">
-          <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#262B3D] bg-[#161923] p-1 sm:w-fit">
+          <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#262B3D] bg-[#161923] p-1.5 sm:w-fit sm:rounded-full">
             {[
               { id: "all", label: `All (${candidates.length})` },
               {
@@ -333,7 +333,7 @@ export function RemindersClient({
                 type="button"
                 onClick={() => setFilter(opt.id as CategoryFilter)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  "min-h-8 flex-1 sm:flex-initial rounded-xl sm:rounded-full px-3 py-1.5 text-xs font-semibold transition",
                   filter === opt.id
                     ? "bg-[#F97316] text-white shadow-xs"
                     : "text-[#94A3B8] hover:text-[#F8FAFC]"

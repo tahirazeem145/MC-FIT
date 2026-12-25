@@ -407,10 +407,16 @@ export function AppShell({
               key={item.href}
               href={item.href}
               className={cn(
-                "flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors",
+                "relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors",
                 isActive ? "text-[#F97316]" : "text-[#94A3B8]"
               )}
             >
+              {isActive ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 h-0.5 w-7 rounded-full bg-[#F97316]"
+                />
+              ) : null}
               <Icon className="h-5 w-5" />
               <span className="truncate">{item.label}</span>
             </Link>

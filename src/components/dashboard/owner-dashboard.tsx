@@ -143,11 +143,10 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
 
             <footer className="relative flex items-center justify-between border-t border-[#262B3D] pt-4 text-xs">
               <span className="tabular-nums text-[#94A3B8]">
-                {stats.pendingPaymentsCount} pending ·{" "}
-                {formatINR(stats.totalOutstandingAmount)} outstanding
+                {stats.pendingPaymentsCount} pending ({formatINR(stats.totalOutstandingAmount)} due)
               </span>
               <span className="font-bold text-[#F97316]">
-                View Reports →
+                View Reports
               </span>
             </footer>
           </article>
@@ -158,7 +157,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           <Link href="/members" className="block">
             <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#E0E7FF]/88 p-5 text-[#1E1B4B] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#E0E7FF]/95">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E1B4B]/70">
+                <span className="text-xs font-semibold text-[#1E1B4B]/75">
                   Total Members
                 </span>
                 <Users className="h-4 w-4 text-[#1E1B4B]/70" />
@@ -175,7 +174,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           <Link href="/memberships?status=active" className="block">
             <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#D1FAE5]/88 p-5 text-[#064E3B] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#D1FAE5]/95">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#064E3B]/75">
+                <span className="text-xs font-semibold text-[#064E3B]/75">
                   Active Members
                 </span>
                 <Verified className="h-4 w-4 text-[#064E3B]/75" />
@@ -194,7 +193,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           <Link href="/members" className="block">
             <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#FFEDD5]/88 p-5 text-[#431407] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#FFEDD5]/95">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#431407]/75">
+                <span className="text-xs font-semibold text-[#431407]/75">
                   New This Month
                 </span>
                 <TrendingUp className="h-4 w-4 text-[#C45600]" />
@@ -211,7 +210,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           <Link href="/memberships?status=expiring_soon" className="block">
             <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#FFEDD5]/88 p-5 text-[#431407] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#FFEDD5]/95">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#431407]/75">
+                <span className="text-xs font-semibold text-[#431407]/75">
                   Expiring Soon
                 </span>
                 <Clock className="h-4 w-4 text-[#C45600]" />
@@ -228,7 +227,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           <Link href="/memberships?status=expired" className="block">
             <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#FFE4E6]/88 p-5 text-[#4C0519] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#FFE4E6]/95">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#4C0519]/75">
+                <span className="text-xs font-semibold text-[#4C0519]/75">
                   Expired Plans
                 </span>
                 <EventBusyIcon className="h-4 w-4 text-[#E11D48]" />
@@ -245,7 +244,7 @@ export function OwnerDashboard({ data }: { data: OwnerDashboardData }) {
           <Link href="/payments?filter=pending" className="block">
             <div className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-[#E0E7FF]/88 p-5 text-[#1E1B4B] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-[#E0E7FF]/95">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E1B4B]/75">
+                <span className="text-xs font-semibold text-[#1E1B4B]/75">
                   Total Outstanding
                 </span>
                 <Wallet className="h-4 w-4 text-[#E11D48]" />
